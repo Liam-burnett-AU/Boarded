@@ -4,8 +4,9 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { lineName } from '../live/lines';
 import { between, delayText, HIDE_AFTER, opacityForAge, type Point } from '../live/motion';
-import type { RailMap, Vehicle } from '../live/types';
-import { trainLabel } from './label';
+import type { Vehicle } from '../live/types';
+import { platformLabel, trainLabel } from './label';
+import { addRail, loadRail } from './rail';
 import { BASE_STYLE } from './style';
 import { useTrains } from './useTrains';
 
@@ -22,38 +23,6 @@ interface Track {
   /** age in seconds when it arrived, by the server's clock */
   age: number;
   received: number;
-}
-
-function addRail(map: MapLibre, rail: RailMap) {
-  map.addSource('rail', {
-    type: 'geojson',
-    data: { type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: rail.lines } },
-  });
-  map.addSource('termini', {
-    type: 'geojson',
-    data: {
-      type: 'FeatureCollection',
-      features: rail.termini.map(([name, lon, lat]) => ({
-        type: 'Feature',
-        properties: { name },
-        geometry: { type: 'Point', coordinates: [lon, lat] },
-      })),
-    },
-  });
-  map.addLayer(
-    { id: 'rail', type: 'line', source: 'rail', paint: { 'line-color': '#7fa0dc', 'line-width': 3 } },
-    'trains',
-  );
-  map.addLayer(
-    {
-      id: 'termini',
-      type: 'symbol',
-      source: 'termini',
-      layout: { 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-offset': [0, 1.2] },
-      paint: { 'text-color': '#a9b9dc', 'text-halo-color': '#0b0c1e', 'text-halo-width': 1.5 },
-    },
-    'trains',
-  );
 }
 
 export default function TrainMap() {
@@ -75,6 +44,7 @@ export default function TrainMap() {
         bounds: new LngLatBounds([152.75, -27.75], [153.3, -27.15]),
         attributionControl: { compact: true },
         dragRotate: false,
+        maxZoom: 18,
         pitchWithRotate: false,
       });
     } catch (error) {
@@ -89,6 +59,8 @@ export default function TrainMap() {
       const [kind, ...label] = id.split(':');
       if ((kind === 't' || kind === 's') && !map.hasImage(id)) {
         map.addImage(id, trainLabel(label.join(':'), kind === 's', ratio), { pixelRatio: ratio });
+      } else if (kind === 'p' && !map.hasImage(id)) {
+        map.addImage(id, platformLabel(label.join(':'), ratio), { pixelRatio: ratio });
       }
     });
 
@@ -134,9 +106,8 @@ export default function TrainMap() {
         paint: { 'icon-opacity': ['get', 'opacity'] },
       });
       draw.current();
-      fetch('./data/seq/rail.json')
-        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`rail.json ${r.status}`))))
-        .then((rail: RailMap) => mapRef.current === map && addRail(map, rail))
+      loadRail()
+        .then((rail) => mapRef.current === map && addRail(map, rail, 'trains'))
         .catch((error: unknown) => console.warn('Train lines are unavailable', error));
     });
 

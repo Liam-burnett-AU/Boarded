@@ -10,8 +10,8 @@ import {
   type ShapeFile,
   type StopFile,
 } from './format.ts';
-import type { LiveIndex, RailMap } from '../live/types.ts';
-import { simplify } from './simplify.ts';
+import type { LiveIndex } from '../live/types.ts';
+import { railMap, type Platform } from './rail.ts';
 import { parseGtfsTime } from './time.ts';
 
 export type Row = Record<string, string>;
@@ -213,12 +213,13 @@ export async function split(options: SplitOptions) {
   const RAIL = 2;
   const live: LiveIndex = { region, timeZone: options.timeZone, routes: {}, railStops: {} };
   for (const r of routes.values()) live.routes[r.route_id!] = Number(r.route_type);
-  const rail: RailMap = { lines: [], termini: [] };
-  // station to station hops already drawn, in either direction
-  const drawn = new Set<string>();
-  const termini = new Set<string>();
-  for (const [routeId, { file }] of byRoute) {
+  const railStops = new Set<string>();
+  const ends = new Set<string>();
+  const railShapes = new Set<string>();
+  const stationOf = (id: string) => stops.get(id)!.parent_station || id;
+  for (const [routeId, { file, shapes }] of byRoute) {
     if (live.routes[routeId] !== RAIL) continue;
+    for (const shape of shapes) railShapes.add(shape);
     for (const pattern of file.patterns) {
       for (const [at, prefixed] of pattern.stops.entries()) {
         const id = prefixed.slice(region.length + 1);
@@ -227,33 +228,27 @@ export async function split(options: SplitOptions) {
           stop.stop_name!.replace(/ station(, platform \w+)?$/i, ''),
           stop.platform_code ?? '',
         ];
-        if (at !== 0 && at !== pattern.stops.length - 1) continue;
-        const name = live.railStops[id]![0];
-        if (!termini.has(name)) rail.termini.push([name, Number(stop.stop_lon), Number(stop.stop_lat)]);
-        termini.add(name);
+        railStops.add(id);
+        if (at === 0 || at === pattern.stops.length - 1) ends.add(stationOf(id));
       }
     }
   }
-  const railPatterns = [...byRoute]
-    .filter(([routeId]) => live.routes[routeId] === RAIL)
-    .flatMap(([, { file }]) => file.patterns)
-    .sort((a, b) => b.stops.length - a.stops.length);
-  const station = (prefixed: string) => live.railStops[prefixed.slice(region.length + 1)]![0];
-  for (const { stops: calls, shape } of railPatterns) {
-    const hops = calls.slice(1).map((stop, i) => [station(calls[i]!), station(stop)].sort().join('>'));
-    if (hops.every((hop) => drawn.has(hop))) continue;
-    const line = simplify(
-      (points.get(shape.slice(region.length + 1)) ?? [])
-        .sort((a, b) => a[0] - b[0])
-        .map(([, lat, lon]): [number, number] => [Math.round(lon * 1e4) / 1e4, Math.round(lat * 1e4) / 1e4]),
-      0.0004,
-    );
-    if (line.length < 2) continue;
-    rail.lines.push(line);
-    for (const hop of hops) drawn.add(hop);
-  }
+  const platforms = [...railStops].map((id): Platform => {
+    const stop = stops.get(id)!;
+    return {
+      station: stationOf(id),
+      name: live.railStops[id]![0],
+      platform: stop.platform_code ?? '',
+      at: [Number(stop.stop_lon), Number(stop.stop_lat)],
+    };
+  });
+  const lines = [...railShapes].map((shape) =>
+    (points.get(shape) ?? [])
+      .sort((a, b) => a[0] - b[0])
+      .map(([, lat, lon]): [number, number] => [lon, lat]),
+  );
   write('live.json', live);
-  write('rail.json', rail);
+  write('rail.json', railMap(lines, platforms, ends));
 
   const children = new Map<string, string[]>();
   for (const s of stops.values()) {

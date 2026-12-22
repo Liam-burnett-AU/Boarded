@@ -41,6 +41,10 @@ export interface LiveIndex {
 export interface RailMap {
   /** [lon, lat] pairs */
   lines: [number, number][][];
-  /** name, lon, lat of the station at each end of a line */
-  termini: [string, number, number][];
+  /** name, lon, lat, and 1 where a line ends */
+  stations: [string, number, number, 0 | 1][];
+  /** platform number, lon, lat */
+  platforms: [string, number, number][];
+  /** a closed ring around each station's platforms */
+  outlines: [number, number][][];
 }

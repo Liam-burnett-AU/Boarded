@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import type { RailMap } from '../src/live/types';
 import { board } from '../src/timetable/board';
+import { mergeLines } from '../src/timetable/rail';
 import { fileName, type RouteFile, type StopFile } from '../src/timetable/format';
 import { split, type Row } from '../src/timetable/split';
 import { formatClock, localNow, parseGtfsTime, runsOn, type Service } from '../src/timetable/time';
@@ -157,12 +159,28 @@ describe('split files', () => {
     }
   });
 
-  it('draws each train line once, however many variants run on it', async () => {
+  it('draws each train line once, with its stations and platforms', async () => {
     const { load } = await build();
-    expect(await load('rail.json')).toEqual({
-      lines: [[[153, -27.5], [153, -27.6]]],
-      termini: [['Test station platform 1', 153, -27.5], ['End', 153, -27.6]],
-    });
+    const rail = await load<RailMap>('rail.json');
+    expect(rail.lines).toEqual([[[153, -27.5], [153, -27.6]]]);
+    expect(rail.stations).toEqual([
+      ['Test station platform 1', 153, -27.5, 1],
+      ['End', 153, -27.6, 1],
+    ]);
+    expect(rail.platforms).toEqual([['1', 153, -27.5]]);
+    expect(rail.outlines).toHaveLength(2);
+    expect(rail.outlines[0]![0]).toEqual(rail.outlines[0]!.at(-1));
+  });
+
+  it('merges parallel tracks and keeps a branch joined', () => {
+    const main: [number, number][] = [[153, -27.5], [153, -27.52]];
+    const backAgain: [number, number][] = [[153.0002, -27.52], [153.0002, -27.5]]; // 20 m over
+    const branch: [number, number][] = [[153, -27.5], [153, -27.51], [153.01, -27.51]];
+    const [first, second, ...rest] = mergeLines([main, backAgain, branch]);
+    expect(rest).toEqual([]);
+    expect(first).toEqual(main);
+    expect(second![0]![0]).toBeCloseTo(153, 2); // starts on the main line
+    expect(second!.at(-1)).toEqual([153.01, -27.51]);
   });
 
   it('makes safe file names', () => {

@@ -1,6 +1,6 @@
 import type { StyleSpecification } from 'maplibre-gl';
 
-/** A quiet dark base map: water and main roads only, so vehicles stand out. */
+/** A quiet dark base map: water and main roads, then buildings and tracks up close. */
 export const BASE_STYLE: StyleSpecification = {
   version: 8,
   glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
@@ -20,6 +20,23 @@ export const BASE_STYLE: StyleSpecification = {
       source: 'base',
       'source-layer': 'waterway',
       paint: { 'line-color': '#1c2b52', 'line-width': 2 },
+    },
+    {
+      id: 'buildings',
+      type: 'fill',
+      source: 'base',
+      'source-layer': 'building',
+      minzoom: 14,
+      paint: { 'fill-color': '#1a1d3c', 'fill-outline-color': '#3d5c93' },
+    },
+    {
+      id: 'tracks',
+      type: 'line',
+      source: 'base',
+      'source-layer': 'transportation',
+      minzoom: 13,
+      filter: ['match', ['get', 'class'], ['rail', 'transit'], true, false],
+      paint: { 'line-color': '#5a6ca8', 'line-width': 1.5 },
     },
     {
       id: 'roads',

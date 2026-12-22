@@ -31,3 +31,27 @@ export function trainLabel(text: string, selected: boolean, ratio: number): Imag
   context.fillText(text, width / 2, height / 2 + 1);
   return context.getImageData(0, 0, canvas.width, canvas.height);
 }
+
+/** A small square tag for a platform number. */
+export function platformLabel(text: string, ratio: number): ImageData {
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('2d', { willReadFrequently: true })!;
+  const font = '700 12px "Barlow", system-ui, sans-serif';
+  context.font = font;
+  const size = Math.max(20, Math.ceil(context.measureText(text).width) + 10);
+  canvas.width = size * ratio;
+  canvas.height = 20 * ratio;
+  context.scale(ratio, ratio);
+  context.beginPath();
+  context.roundRect(0.5, 0.5, size - 1, 19, 4);
+  context.fillStyle = '#3d5c93';
+  context.fill();
+  context.strokeStyle = '#ffffff';
+  context.stroke();
+  context.font = font;
+  context.fillStyle = '#ffffff';
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillText(text, size / 2, 11);
+  return context.getImageData(0, 0, canvas.width, canvas.height);
+}
