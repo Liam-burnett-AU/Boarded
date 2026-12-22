@@ -1,5 +1,5 @@
 import type { LiveIndex, TripResponse, UpdatesResponse, VehiclesResponse } from '../src/live/types.ts';
-import { buses, counts, trains, tripStops } from './live.ts';
+import { counts, trains, tripStops, vehiclesOf } from './live.ts';
 
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -66,10 +66,10 @@ export default {
     const mode = url.searchParams.get('mode') ?? '';
     // several trips at once, for the board at one stop
     const wanted = match[2] === 'updates' ? url.searchParams.getAll('trip').slice(0, 40) : undefined;
-    if (!tripId && !wanted && !['train', 'bus', 'counts'].includes(mode)) {
+    if (!tripId && !wanted && !['train', 'bus', 'ferry', 'counts'].includes(mode)) {
       return json({ error: 'mode-not-built' }, 400);
     }
-    const routeId = mode === 'bus' ? (url.searchParams.get('route') ?? undefined) : undefined;
+    const routeId = mode === 'bus' || mode === 'ferry' ? (url.searchParams.get('route') ?? undefined) : undefined;
     const query = tripId
       ? ''
       : wanted
@@ -97,7 +97,12 @@ export default {
             : {
                 generatedAt: now(),
                 timeZone: index.timeZone,
-                vehicles: buses(index, await feed(`${source}/VehiclePositions`), routeId),
+                vehicles: vehiclesOf(
+                  index,
+                  mode === 'ferry' ? 'ferry' : 'bus',
+                  await feed(`${source}/VehiclePositions`),
+                  routeId,
+                ),
               };
       const response = json(body, 200, CACHE_SECONDS);
       ctx.waitUntil(cache.put(key, response.clone()));

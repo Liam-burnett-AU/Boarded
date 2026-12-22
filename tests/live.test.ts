@@ -3,7 +3,7 @@ import { lineName } from '../src/live/lines';
 import { between, delayText, opacityForAge } from '../src/live/motion';
 import type { LiveIndex } from '../src/live/types';
 import { simplify } from '../src/timetable/simplify';
-import { buses, counts, trains } from '../worker/live';
+import { counts, trains, vehiclesOf } from '../worker/live';
 
 // a tiny protobuf writer, to make up feeds
 function varint(value: number): number[] {
@@ -74,10 +74,13 @@ describe('live trains', () => {
   });
 
   it('lists buses without delays, on one route if asked, and counts each mode', () => {
-    expect(buses(index, positions).map((v) => [v.label, v.stopId, v.next])).toEqual([['9', 'seq:p1', null]]);
-    expect(buses(index, positions, 'seq:130-1')).toHaveLength(1);
-    expect(buses(index, positions, 'seq:other')).toEqual([]);
+    expect(vehiclesOf(index, 'bus', positions).map((v) => [v.label, v.stopId, v.next])).toEqual([['9', 'seq:p1', null]]);
+    expect(vehiclesOf(index, 'bus', positions, 'seq:130-1')).toHaveLength(1);
+    expect(vehiclesOf(index, 'bus', positions, 'seq:other')).toEqual([]);
     expect(counts(index, positions)).toEqual({ train: 1, bus: 1 });
+    const river = { ...index, routes: { ...index.routes, '130-1': 4 } };
+    expect(vehiclesOf(river, 'ferry', positions).map((v) => v.label)).toEqual(['9']);
+    expect(vehiclesOf(river, 'bus', positions)).toEqual([]);
   });
 
   it('rejects a cut off feed', () => {

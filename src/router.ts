@@ -7,9 +7,9 @@ export const TABS = [
 ] as const;
 
 export type TabPath = (typeof TABS)[number]['path'];
-export type Path = TabPath | '/about' | '/map/trains' | '/map/buses';
+export type Path = TabPath | '/about' | '/map/trains' | '/map/buses' | '/map/ferries';
 
-const PATHS: readonly string[] = [...TABS.map((t) => t.path), '/about', '/map/trains', '/map/buses'];
+const PATHS: readonly string[] = [...TABS.map((t) => t.path), '/about', '/map/trains', '/map/buses', '/map/ferries'];
 
 export function parseHash(hash: string): Path {
   const path = hash.replace(/^#/, '') || '/';

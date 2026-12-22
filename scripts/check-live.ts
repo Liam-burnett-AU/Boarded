@@ -7,7 +7,7 @@ import { reachable, scheduledStops } from '../src/map/journeys.ts';
 import { board } from '../src/timetable/board.ts';
 import { fileName, type RouteFile } from '../src/timetable/format.ts';
 import { localNow } from '../src/timetable/time.ts';
-import { buses, counts, trains } from '../worker/live.ts';
+import { counts, trains, vehiclesOf } from '../worker/live.ts';
 
 const index = JSON.parse(await readFile(join(process.argv[2]!, 'live.json'), 'utf8')) as LiveIndex;
 const get = async (name: string) =>
@@ -55,7 +55,7 @@ const routes = new Map(
 );
 const found = reachable(central, day, routes, reach);
 const started2 = process.cpuUsage();
-const allBuses = buses(index, positions);
+const allBuses = vehiclesOf(index, 'bus', positions);
 const busMs = Math.round(process.cpuUsage(started2).user / 1000);
 const routeList = await read<RouteList>('routelist.json');
 let drawable = 0;
@@ -79,6 +79,23 @@ console.log(`::notice title=busstops::${JSON.stringify({
   stops: cellSizes.reduce((a, b) => a + b, 0),
   squares: cellNames.length,
   biggestSquare: Math.max(...cellSizes),
+})}`);
+const ferries = vehiclesOf(index, 'ferry', positions);
+let ferryOk = 0;
+const terminals = new Set<string>();
+for (const r of routeList.filter((r) => r[3] === 4)) {
+  const map = await read<RouteMapFile>(`routemap/${fileName(r[0])}.json`);
+  Object.keys(map.stops).forEach((id) => terminals.add(id));
+}
+for (const v of ferries) {
+  const route = await read<RouteFile>(`routes/${fileName(v.routeId)}.json`);
+  if (scheduledStops(route, v.tripId, {})) ferryOk++;
+}
+console.log(`::notice title=ferries::${JSON.stringify({
+  live: ferries.length,
+  tripFound: ferryOk,
+  routes: routeList.filter((r) => r[3] === 4).map((r) => r[1]),
+  terminals: terminals.size,
 })}`);
 console.log(`::notice title=station::${JSON.stringify({
   stopListsFound: `${listed}/${list.length}`,

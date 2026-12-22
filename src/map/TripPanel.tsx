@@ -60,7 +60,7 @@ export function TripPanel({ tripId, routeId, vehicle, timeZone, updated, other }
       </p>
       {stops === undefined && <p class="secondary">Loading stops…</p>}
       {stops === 'failed' && <p class="note">The stops could not be loaded. Check your connection.</p>}
-      {stops === null && <p class="note">This train is not in the timetable.</p>}
+      {stops === null && <p class="note">This service is not in the timetable.</p>}
       {Array.isArray(stops) && (
         <ol class="stops">
           {withLive(stops, live, next).map((s, i) => {

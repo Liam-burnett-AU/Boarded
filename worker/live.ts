@@ -3,6 +3,7 @@ import { tripUpdates, vehiclePositions, type Position } from './gtfs-rt.ts';
 
 const RAIL = 2;
 const BUS = 3;
+const FERRY = 4;
 const MODES: Record<number, keyof Counts> = { 0: 'tram', 2: 'train', 3: 'bus', 4: 'ferry' };
 
 const located = (v: Position) => Number.isFinite(v.lat) && Number.isFinite(v.lon);
@@ -23,12 +24,18 @@ function vehicle(region: string, v: Position, next: NextStop | null): Vehicle {
 }
 
 /**
- * Buses, optionally on one route. No delays: reading them for a thousand trips
- * costs too much, so the phone asks for one trip when it is wanted.
+ * Buses or ferries, optionally on one route. No delays: reading them for a
+ * thousand trips costs too much, so the phone asks for one trip when wanted.
  */
-export function buses(index: LiveIndex, positions: Uint8Array, routeId?: string): Vehicle[] {
+export function vehiclesOf(
+  index: LiveIndex,
+  mode: 'bus' | 'ferry',
+  positions: Uint8Array,
+  routeId?: string,
+): Vehicle[] {
+  const type = mode === 'bus' ? BUS : FERRY;
   return vehiclePositions(positions)
-    .filter((v) => index.routes[v.routeId] === BUS && located(v))
+    .filter((v) => index.routes[v.routeId] === type && located(v))
     .filter((v) => !routeId || `${index.region}:${v.routeId}` === routeId)
     .map((v) => vehicle(index.region, v, null));
 }
