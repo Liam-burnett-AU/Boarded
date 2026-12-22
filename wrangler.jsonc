@@ -1,0 +1,6 @@
+{
+  // Phase 0 serves the built site only. The live data Worker arrives in Phase 2.
+  "name": "boarded",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" }
+}

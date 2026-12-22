@@ -33,7 +33,7 @@ Some transport apps show everything at once and slow your phone down. Others onl
 2. A Cloudflare Worker reads the live feeds and sends the app only what it needs.
 3. The app draws the map, matches your ride and stores your trips on your phone.
 
-**Planned tech:** TypeScript, Vite, MapLibre GL, Cloudflare Workers and IndexedDB.
+**Planned tech:** TypeScript, Preact, Vite, MapLibre GL, Cloudflare Workers and IndexedDB.
 
 ## Install on iPhone
 
@@ -42,6 +42,25 @@ Once the website is live:
 1. Open it in Safari.
 2. Tap **Share**, then **Add to Home Screen**.
 3. Open Boarded from its new icon before saving any trips.
+
+## Run it locally
+
+Needs Node 22 or newer.
+
+```bash
+npm install
+npm run dev      # development server (offline support is off here)
+npm test
+npm run build    # type check and build into dist/
+npm run preview  # serve the built site, including offline support
+```
+
+## Deploy
+
+The site is set up for Cloudflare Workers static assets (`wrangler.jsonc`). In the Cloudflare dashboard, import this repository and use:
+
+* Build command: `npm run build`
+* Deploy command: `npx wrangler deploy`
 
 ## Roadmap
 
@@ -72,4 +91,4 @@ Boarded is an independent project. It is not affiliated with or endorsed by Tran
 
 ## Licence
 
-The code is planned for release under the MIT Licence. Add a `LICENSE` file before making this repository public. Transport data is covered by its own licence.
+The code is released under the [MIT Licence](LICENSE). Transport data is covered by its own licence. The Barlow fonts are used under the SIL Open Font Licence.

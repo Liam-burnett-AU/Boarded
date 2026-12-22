@@ -1,0 +1,138 @@
+import { useEffect, useState } from 'preact/hooks';
+import { currentDevice, shouldShowInstallGuide } from './platform';
+import { parentOf, parseHash, TABS, type Path } from './router';
+
+function useRoute(): { path: Path; goBack: () => void } {
+  const [path, setPath] = useState(() => parseHash(location.hash));
+  const [moves, setMoves] = useState(0);
+
+  useEffect(() => {
+    const onChange = () => {
+      setPath(parseHash(location.hash));
+      setMoves((n) => n + 1);
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener('hashchange', onChange);
+    return () => window.removeEventListener('hashchange', onChange);
+  }, []);
+
+  const goBack = () => {
+    // opened straight onto an inner screen: there is no history to return to
+    if (moves > 0) history.back();
+    else location.replace(`#${parentOf(path) ?? '/'}`);
+  };
+
+  return { path, goBack };
+}
+
+function useOnline(): boolean {
+  const [online, setOnline] = useState(navigator.onLine);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, []);
+  return online;
+}
+
+function InstallGuide() {
+  const [open, setOpen] = useState(() => shouldShowInstallGuide(currentDevice()));
+  if (!open) return null;
+  return (
+    <section class="panel install" aria-labelledby="install-title">
+      <h2 id="install-title">Add Boarded to your Home Screen</h2>
+      <ol>
+        <li>Open this page in Safari.</li>
+        <li>
+          Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.
+        </li>
+        <li>Open Boarded from its new icon before saving any trips.</li>
+      </ol>
+      <button type="button" onClick={() => setOpen(false)}>
+        Not now
+      </button>
+    </section>
+  );
+}
+
+const PLACEHOLDERS: Record<Exclude<Path, '/about'>, string> = {
+  '/': 'Your ride prompt, usual trip and closest stops will appear here.',
+  '/map': 'The live map of trains, buses, ferries and trams will appear here.',
+  '/search': 'Search for routes, stops and stations here.',
+  '/alerts': 'Service alerts will appear here, with your saved routes first.',
+  '/trips': 'Your trip history, totals and backups will appear here.',
+};
+
+function About() {
+  return (
+    <section class="panel">
+      <p>Boarded is a free, open source public transport app for South East Queensland.</p>
+      <p>
+        Timetable and live data: TransLink, Department of Transport and Main Roads, Queensland,
+        licensed CC BY.
+      </p>
+      <p class="secondary">
+        Boarded is an independent project. It is not affiliated with or endorsed by TransLink,
+        Queensland Rail or the Queensland Government.
+      </p>
+    </section>
+  );
+}
+
+export function App() {
+  const { path, goBack } = useRoute();
+  const online = useOnline();
+  const inner = parentOf(path) !== null;
+  const title = TABS.find((t) => t.path === path)?.label ?? 'About';
+
+  return (
+    <>
+      <header class="bar">
+        {inner && (
+          <button type="button" class="back" onClick={goBack}>
+            <span aria-hidden="true">‹</span> Back
+          </button>
+        )}
+        <h1>{title}</h1>
+      </header>
+
+      <main>
+        {!online && (
+          <p class="offline" role="status">
+            <strong>No connection.</strong> Live information is unavailable.
+          </p>
+        )}
+        {path === '/about' ? (
+          <About />
+        ) : (
+          <>
+            {path === '/' && <InstallGuide />}
+            <section class="panel">
+              <p>{PLACEHOLDERS[path]}</p>
+              <p class="note">Not built yet.</p>
+            </section>
+            {path === '/' && (
+              <a class="row" href="#/about">
+                About and data credits <span aria-hidden="true">›</span>
+              </a>
+            )}
+          </>
+        )}
+      </main>
+
+      {!inner && (
+        <nav class="tabs" aria-label="Main">
+          {TABS.map((tab) => (
+            <a href={`#${tab.path}`} aria-current={tab.path === path ? 'page' : undefined}>
+              {tab.label}
+            </a>
+          ))}
+        </nav>
+      )}
+    </>
+  );
+}
