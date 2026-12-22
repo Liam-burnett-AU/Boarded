@@ -30,12 +30,12 @@ const tables: Record<string, Row[]> = {
     'p1,Test station platform 1,-27.5,153,0,station,1',
     'end,End,-27.6,153,0,,',
   ),
-  routes: table('route_id,route_short_name,route_long_name,route_type', 'r-1,T1,Test line,2'),
+  routes: table('route_id,route_short_name,route_long_name,route_type', 'BRCL-1,T1,Test line,2'),
   trips: table(
     'trip_id,route_id,service_id,trip_headsign,shape_id',
-    'day,r-1,weekday,End,s1',
-    'late,r-1,weekday,End,s1',
-    'xmas,r-1,holiday,End,s1',
+    'day,BRCL-1,weekday,End,s1',
+    'late,BRCL-1,weekday,End,s1',
+    'xmas,BRCL-1,holiday,End,s1',
   ),
   stop_times: table(
     'trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_type',
@@ -128,16 +128,16 @@ describe('calendar_dates exceptions', () => {
 describe('split files', () => {
   it('prefixes every ID with the region', async () => {
     const { load } = await build();
-    const route = await load<RouteFile>('routes/r-1.json');
-    expect(route.id).toBe('seq:r-1');
+    const route = await load<RouteFile>('routes/BRCL-1.json');
+    expect(route.id).toBe('seq:BRCL-1');
     expect(route.patterns).toEqual([{ stops: ['seq:p1', 'seq:end'], shape: 'seq:s1' }]);
     expect(route.trips[0]?.slice(0, 2)).toEqual(['seq:day', 'seq:weekday']);
-    expect(await load('shapes/r-1.json')).toEqual({ 'seq:s1': [[-27.5, 153], [-27.6, 153]] });
+    expect(await load('shapes/BRCL-1.json')).toEqual({ 'seq:s1': [[-27.5, 153], [-27.6, 153]] });
   });
 
   it('keeps arrival times only where they differ from departures', async () => {
     const { load } = await build();
-    const route = await load<RouteFile>('routes/r-1.json');
+    const route = await load<RouteFile>('routes/BRCL-1.json');
     expect(route.profiles).toHaveLength(2);
     expect(route.profiles[0]).toEqual({ pattern: 0, departures: [0, 600], arrivals: [0, 540] });
     expect(route.profiles[1]).toEqual({ pattern: 0, departures: [0, 600] });
@@ -164,7 +164,7 @@ describe('split files', () => {
   it('draws each train line once, with its stations and platforms', async () => {
     const { load } = await build();
     const rail = await load<RailMap>('rail.json');
-    expect(rail.lines).toEqual([['#a9b9dc', 0, [[153, -27.6], [153, -27.5]]]]);
+    expect(rail.lines).toEqual([[COLOURS.purple, 0, [[153, -27.6], [153, -27.5]]]]);
     expect(rail.stations).toEqual([
       ['Test station platform 1', 153, -27.5, 1, 'seq:station'],
       ['End', 153, -27.6, 1, 'seq:end'],
@@ -207,7 +207,7 @@ describe('split files', () => {
 
   it('lists a trip stop by stop, and where a station leads', async () => {
     const { load } = await build();
-    const route = await load<RouteFile>('routes/r-1.json');
+    const route = await load<RouteFile>('routes/BRCL-1.json');
     const reach = await load<Reach>('reach.json');
     expect(scheduledStops(route, 'seq:day', reach)).toEqual([
       { stationId: 'seq:station', name: 'Test station platform 1', platform: '1', time: at('09:00:00') },
@@ -215,8 +215,8 @@ describe('split files', () => {
     ]);
     expect(scheduledStops(route, 'seq:unknown', reach)).toBeNull();
 
-    const leaving = [{ routeId: 'seq:r-1', tripId: 'seq:day' }];
-    const routes = new Map([['seq:r-1', route]]);
+    const leaving = [{ routeId: 'seq:BRCL-1', tripId: 'seq:day' }];
+    const routes = new Map([['seq:BRCL-1', route]]);
     const from = reachable('seq:station', leaving, routes, reach);
     expect([...from.stations]).toEqual(['seq:end']);
     expect(from.lines).toEqual([[[153, -27.5], [153, -27.6]]]);

@@ -10,7 +10,7 @@ import {
   type ShapeFile,
   type StopFile,
 } from './format.ts';
-import { routeColours } from '../live/lines.ts';
+import { OTHER, routeColours } from '../live/lines.ts';
 import type { LiveIndex, Reach } from '../live/types.ts';
 import { cutHops, railMap, type Platform } from './rail.ts';
 import { parseGtfsTime } from './time.ts';
@@ -220,7 +220,9 @@ export async function split(options: SplitOptions) {
   const stationOf = (id: string) => stops.get(id)!.parent_station || id;
   for (const [routeId, { file, shapes }] of byRoute) {
     if (live.routes[routeId] !== RAIL) continue;
-    for (const shape of shapes) railShapes.set(shape, routeColours(routeId));
+    const colours = routeColours(routeId);
+    // city-only services run on track that the real lines already cover
+    if (colours.to !== OTHER) for (const shape of shapes) railShapes.set(shape, colours);
     for (const pattern of file.patterns) {
       for (const [at, prefixed] of pattern.stops.entries()) {
         const id = prefixed.slice(region.length + 1);

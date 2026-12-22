@@ -62,7 +62,7 @@ export const KEY: [string, string][] = [
   [COLOURS.sky, 'Redcliffe Peninsula and Springfield'],
 ];
 
-const OTHER = '#a9b9dc';
+export const OTHER = '#a9b9dc';
 
 /** The colours at each end of a route: a through train changes colour in the city. */
 export function routeColours(routeId: string): { from: string; to: string } {

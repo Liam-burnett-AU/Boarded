@@ -86,7 +86,8 @@ export function colourLines(shapes: RouteShape[], city: Point | undefined): Rail
         if (split < 0 || metres(path[i]!, city) < metres(path[split]!, city)) split = i;
       }
     }
-    if (split < 0) add(to, path);
+    // only a path that really passes through the city changes colour there
+    if (split < 0 || metres(path[split]!, city!) > 500) add(to, path);
     else {
       add(from, path.slice(0, split + 1));
       add(to, path.slice(split));
