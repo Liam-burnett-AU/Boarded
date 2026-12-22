@@ -420,3 +420,50 @@ input[type='search'] {
   background: #45c6ee;
   box-shadow: 0 0 0 6px rgb(69 198 238 / 30%);
 }
+
+.service {
+  min-height: 64px;
+}
+
+.service > span:first-child,
+.run summary span:first-child {
+  display: grid;
+}
+
+.service strong {
+  font: 700 1.25rem/1.2 'Barlow Semi Condensed', system-ui, sans-serif;
+}
+
+.run {
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--primary);
+}
+
+.run summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 52px;
+  padding: 0.4rem 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+/* words, so open and closed do not rely on a tiny triangle */
+.run summary::after {
+  content: 'Show stops';
+  color: var(--text-2);
+}
+
+.run[open] summary::after {
+  content: 'Hide stops';
+}
+
+.times {
+  display: grid;
+  text-align: right;
+}
+
+.stops li > span.times {
+  flex: none;
+}

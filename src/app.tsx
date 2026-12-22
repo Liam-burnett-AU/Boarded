@@ -2,7 +2,8 @@ import { useEffect, useState } from 'preact/hooks';
 import { lazy } from './lazy';
 import { Chooser } from './map/Chooser';
 import { currentDevice, shouldShowInstallGuide } from './platform';
-import { parentOf, parseHash, TABS, type Path, type TabPath } from './router';
+import { LongDistanceList, LongDistanceService, SERVICES } from './long/LongDistance';
+import { isLongDistance, parentOf, parseHash, TABS, type Path } from './router';
 
 function useRoute(): { path: Path; goBack: () => void } {
   const [path, setPath] = useState(() => parseHash(location.hash));
@@ -67,7 +68,7 @@ const BusMap = lazy(() => import('./map/BusMap'));
 const FerryMap = lazy(() => import('./map/FerryMap'));
 const LIVE_MAPS = { '/map/trains': TrainMap, '/map/buses': BusMap, '/map/ferries': FerryMap };
 
-const PLACEHOLDERS: Record<Exclude<TabPath, '/map'>, string> = {
+const PLACEHOLDERS: Record<string, string> = {
   '/': 'Your ride prompt, usual trip and closest stops will appear here.',
   '/search': 'Search for routes, stops and stations here.',
   '/alerts': 'Service alerts will appear here, with your saved routes first.',
@@ -95,8 +96,11 @@ export function App() {
   const online = useOnline();
   const inner = path === '/about';
   const tabPath = path.startsWith('/map') ? '/map' : path;
+  const long = isLongDistance(path) ? path.split('/')[3] ?? '' : null;
   const title =
-    path === '/map'
+    long !== null
+      ? (SERVICES.find((s) => s.id === long)?.name ?? 'Long distance trains')
+      : path === '/map'
       ? 'What do you want to see?'
       : path === '/trips'
         ? 'My trips'
@@ -115,7 +119,7 @@ export function App() {
   return (
     <>
       <header class="bar">
-        {inner && (
+        {(inner || long !== null) && (
           <button type="button" class="back" onClick={goBack}>
             <span aria-hidden="true">‹</span> Back
           </button>
@@ -131,6 +135,8 @@ export function App() {
         )}
         {path === '/about' ? (
           <About />
+        ) : long !== null ? (
+          long ? <LongDistanceService id={long} /> : <LongDistanceList />
         ) : path === '/map' ? (
           <Chooser />
         ) : (

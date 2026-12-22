@@ -29,6 +29,9 @@ describe('router', () => {
     expect(parseHash('')).toBe('/');
     expect(parseHash('#/nope')).toBe('/');
     expect(parseHash('#/trips')).toBe('/trips');
+    expect(parseHash('#/map/long-distance/tilt-train')).toBe('/map/long-distance/tilt-train');
+    expect(parentOf('/map/long-distance/tilt-train')).toBe('/map/long-distance');
+    expect(parentOf('/map/long-distance')).toBe('/map');
   });
   it('gives only inner screens a parent', () => {
     expect(parentOf('/about')).toBe('/');

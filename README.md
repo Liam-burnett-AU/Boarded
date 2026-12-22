@@ -77,7 +77,7 @@ For local work, `npm run dev` serves the app and `npx wrangler dev` runs the Wor
 - [ ] Stops, search and alerts
 - [ ] Guess my ride
 - [ ] Saved trips, backup and restore
-- [ ] Long distance timetables
+- [x] Long distance timetables
 - [ ] Automatic get off detection (may need a native app)
 - [ ] More of Australia
 
@@ -90,6 +90,8 @@ Ideas, bug reports and pull requests are welcome. For a large change, please ope
 Please do not post real trip backups or location history in issues. Use made up sample data.
 
 ## Data and credits
+
+Long distance times are typed in from [Queensland Rail Travel's published timetable](https://www.queenslandrailtravel.com.au/Pages/Timetable.aspx), in `src/long/timetables.json`.
 
 Timetable and live data comes from TransLink, Department of Transport and Main Roads, Queensland. See [TransLink open data](https://translink.com.au/about-translink/open-data) for its licence and terms.
 
