@@ -12,9 +12,12 @@ const get = async (name: string) =>
   );
 const [positions, updates] = await Promise.all([get('VehiclePositions'), get('TripUpdates')]);
 
-const started = performance.now();
-const list = trains(index, positions, updates);
-const ms = Math.round(performance.now() - started);
+// processor time on a warm run, which is what Cloudflare limits
+let list = trains(index, positions, updates);
+for (let i = 0; i < 4; i++) list = trains(index, positions, updates);
+const started = process.cpuUsage();
+list = trains(index, positions, updates);
+const ms = Math.round(process.cpuUsage(started).user / 1000);
 
 const unnamed = [...new Set(list.filter((v) => lineName(v.routeId) === 'Train').map((v) => v.routeId))];
 const summary = {
@@ -22,7 +25,8 @@ const summary = {
   withNextStop: list.filter((v) => v.next).length,
   withTime: list.filter((v) => v.next?.time).length,
   unnamedRoutes: unnamed,
-  decodeMs: ms,
+  warmDecodeMs: ms,
+  railMapBytes: (await readFile(join(process.argv[2]!, 'rail.json'))).length,
 };
 console.log(`::notice title=live::${JSON.stringify(summary)}`);
 if (!list.length || summary.withNextStop < list.length * 0.9) process.exit(1);

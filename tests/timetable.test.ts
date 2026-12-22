@@ -157,6 +157,14 @@ describe('split files', () => {
     }
   });
 
+  it('draws each train line once, however many variants run on it', async () => {
+    const { load } = await build();
+    expect(await load('rail.json')).toEqual({
+      lines: [[[153, -27.5], [153, -27.6]]],
+      termini: [['Test station platform 1', 153, -27.5], ['End', 153, -27.6]],
+    });
+  });
+
   it('makes safe file names', () => {
     expect(fileName('seq:place_romsta')).toBe('place_romsta');
     expect(fileName('seq:a/b c')).toBe('a~2fb~20c');

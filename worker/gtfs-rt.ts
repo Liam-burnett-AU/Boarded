@@ -7,37 +7,45 @@ const text = new TextDecoder();
 class Reader {
   at = 0;
   private bytes: Uint8Array;
-  private view: DataView;
 
   constructor(bytes: Uint8Array) {
     this.bytes = bytes;
-    this.view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   }
 
   get done(): boolean {
     return this.at >= this.bytes.length;
   }
 
-  /** Unsigned value, and the low 32 bits for signed fields. */
-  private read(): [number, number] {
+  // no objects are created here: this runs hundreds of thousands of times
+  private low = 0;
+
+  number(): number {
+    const first = this.bytes[this.at];
+    if (first !== undefined && first < 0x80) {
+      this.at++;
+      this.low = first;
+      return first;
+    }
     let value = 0;
     let low = 0;
-    for (let shift = 0; shift < 70; shift += 7) {
+    let scale = 1;
+    for (let shift = 0; shift < 70; shift += 7, scale *= 128) {
       const byte = this.bytes[this.at++];
       if (byte === undefined) throw new Error('Truncated feed');
-      value += (byte & 0x7f) * 2 ** shift;
+      value += (byte & 0x7f) * scale;
       if (shift < 32) low |= (byte & 0x7f) << shift;
-      if (byte < 0x80) return [value, low];
+      if (byte < 0x80) {
+        this.low = low;
+        return value;
+      }
     }
     throw new Error('Bad number in feed');
   }
 
-  number(): number {
-    return this.read()[0];
-  }
-
+  /** For signed fields: the low 32 bits. */
   int32(): number {
-    return this.read()[1];
+    this.number();
+    return this.low | 0;
   }
 
   data(): Uint8Array {
@@ -51,14 +59,18 @@ class Reader {
   }
 
   float(): number {
+    const view = new DataView(this.bytes.buffer, this.bytes.byteOffset + this.at, 4);
     this.at += 4;
-    return this.view.getFloat32(this.at - 4, true);
+    return view.getFloat32(0, true);
   }
 
   skip(wire: number): void {
     if (wire === 0) this.number();
     else if (wire === 1) this.at += 8;
-    else if (wire === 2) this.data();
+    else if (wire === 2) {
+      const length = this.number();
+      if ((this.at += length) > this.bytes.length) throw new Error('Truncated feed');
+    }
     else if (wire === 5) this.at += 4;
     else throw new Error(`Unknown wire type ${wire}`);
   }
@@ -165,22 +177,39 @@ function stopUpdate(bytes: Uint8Array): StopUpdate {
   return u;
 }
 
+/** The trip a trip update is about, without reading the rest of it. */
+function tripOf(bytes: Uint8Array): string {
+  const reader = new Reader(bytes);
+  while (!reader.done) {
+    const tag = reader.number();
+    if (tag === 10) {
+      let tripId = '';
+      fields(reader.data(), (field, _wire, r) => {
+        if (field !== 1) return false;
+        tripId = r.string();
+        return true;
+      });
+      return tripId;
+    }
+    reader.skip(tag % 8);
+  }
+  return '';
+}
+
 /** Stop updates for the wanted trips only. */
 export function tripUpdates(feed: Uint8Array, wanted: Set<string>): Map<string, StopUpdate[]> {
   const found = new Map<string, StopUpdate[]>();
   entities(feed, 3, (bytes) => {
-    let tripId = '';
-    const updates: Uint8Array[] = [];
+    // find the trip first: nearly every trip in this feed is a bus we can ignore
+    const tripId = tripOf(bytes);
+    if (!wanted.has(tripId)) return;
+    const updates: StopUpdate[] = [];
     fields(bytes, (field, _wire, r) => {
-      if (field === 1) {
-        fields(r.data(), (f, _w, t) => {
-          if (f === 1) return (tripId = t.string()), true;
-        });
-      } else if (field === 2) updates.push(r.data());
-      else return false;
+      if (field !== 2) return false;
+      updates.push(stopUpdate(r.data()));
       return true;
     });
-    if (wanted.has(tripId)) found.set(tripId, updates.map(stopUpdate));
+    found.set(tripId, updates);
   });
   return found;
 }

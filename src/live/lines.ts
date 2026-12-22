@@ -7,6 +7,7 @@ const LINES: Record<string, string> = {
   BN: 'Beenleigh',
   CA: 'Caboolture',
   CL: 'Cleveland',
+  DB: 'Doomben',
   FG: 'Ferny Grove',
   GY: 'Gympie North',
   IP: 'Ipswich',

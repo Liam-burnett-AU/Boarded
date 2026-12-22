@@ -214,19 +214,11 @@ export async function split(options: SplitOptions) {
   const live: LiveIndex = { region, timeZone: options.timeZone, routes: {}, railStops: {} };
   for (const r of routes.values()) live.routes[r.route_id!] = Number(r.route_type);
   const rail: RailMap = { lines: [], termini: [] };
-  const lines = new Set<string>();
+  // station to station hops already drawn, in either direction
+  const drawn = new Set<string>();
   const termini = new Set<string>();
-  for (const [routeId, { file, shapes }] of byRoute) {
+  for (const [routeId, { file }] of byRoute) {
     if (live.routes[routeId] !== RAIL) continue;
-    for (const shape of shapes) {
-      const line = simplify(
-        (points.get(shape) ?? []).map(([, lat, lon]): [number, number] => [lon, lat]),
-        0.0003,
-      );
-      const key = JSON.stringify(line);
-      if (line.length > 1 && !lines.has(key)) rail.lines.push(line);
-      lines.add(key);
-    }
     for (const pattern of file.patterns) {
       for (const [at, prefixed] of pattern.stops.entries()) {
         const id = prefixed.slice(region.length + 1);
@@ -241,6 +233,24 @@ export async function split(options: SplitOptions) {
         termini.add(name);
       }
     }
+  }
+  const railPatterns = [...byRoute]
+    .filter(([routeId]) => live.routes[routeId] === RAIL)
+    .flatMap(([, { file }]) => file.patterns)
+    .sort((a, b) => b.stops.length - a.stops.length);
+  const station = (prefixed: string) => live.railStops[prefixed.slice(region.length + 1)]![0];
+  for (const { stops: calls, shape } of railPatterns) {
+    const hops = calls.slice(1).map((stop, i) => [station(calls[i]!), station(stop)].sort().join('>'));
+    if (hops.every((hop) => drawn.has(hop))) continue;
+    const line = simplify(
+      (points.get(shape.slice(region.length + 1)) ?? [])
+        .sort((a, b) => a[0] - b[0])
+        .map(([, lat, lon]): [number, number] => [Math.round(lon * 1e4) / 1e4, Math.round(lat * 1e4) / 1e4]),
+      0.0004,
+    );
+    if (line.length < 2) continue;
+    rail.lines.push(line);
+    for (const hop of hops) drawn.add(hop);
   }
   write('live.json', live);
   write('rail.json', rail);
