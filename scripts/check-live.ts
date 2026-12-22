@@ -36,6 +36,7 @@ const summary = {
   lines: map.lines.length,
   stations: map.stations.length,
   platforms: map.platforms.length,
+  colours: Object.fromEntries(Object.entries(Object.groupBy(map.lines, (l) => l[0])).map(([c, l]) => [c, l!.length])),
 };
 // the phone looks each live train up in these files to list its stops
 const read = async <T>(path: string) => JSON.parse(await readFile(join(process.argv[2]!, path), 'utf8')) as T;

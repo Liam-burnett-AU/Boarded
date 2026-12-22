@@ -31,10 +31,11 @@ const point = (lon: number, lat: number, properties: GeoJsonProperties): Feature
 
 /** Lines from far away; outlines, buildings, tracks and platforms up close. */
 export function addRail(map: MapLibre, rail: RailMap, below: string) {
-  map.addSource('rail', {
-    type: 'geojson',
-    data: { type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: rail.lines } },
-  });
+  map.addSource('rail', features(rail.lines, ([colour, slot, path]) => ({
+    type: 'Feature',
+    properties: { colour, slot },
+    geometry: { type: 'LineString', coordinates: path },
+  })));
   map.addSource('outlines', features(rail.outlines, (ring) => ({
     type: 'Feature',
     properties: {},
@@ -56,7 +57,13 @@ export function addRail(map: MapLibre, rail: RailMap, below: string) {
     source: 'rail',
     layout: { 'line-join': 'round', 'line-cap': 'round' },
     // up close the real tracks take over
-    paint: { 'line-color': '#7fa0dc', 'line-width': 3, 'line-opacity': RAIL_OPACITY },
+    paint: {
+      'line-color': ['get', 'colour'],
+      'line-width': 3,
+      // side by side where lines share track
+      'line-offset': ['*', ['get', 'slot'], 3],
+      'line-opacity': RAIL_OPACITY,
+    },
   }, below);
   map.addSource('reach', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({

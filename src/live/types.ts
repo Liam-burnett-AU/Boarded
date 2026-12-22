@@ -39,8 +39,8 @@ export interface LiveIndex {
 
 /** data/<region>/rail.json: what the map draws under the trains. */
 export interface RailMap {
-  /** [lon, lat] pairs */
-  lines: [number, number][][];
+  /** colour, sideways slot where lines share track, and [lon, lat] pairs */
+  lines: [string, number, [number, number][]][];
   /** name, lon, lat, 1 where a line ends, and the stop ID */
   stations: [string, number, number, 0 | 1, string][];
   /** platform number, lon, lat */

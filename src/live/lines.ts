@@ -24,3 +24,50 @@ export function lineName(routeId: string): string {
   const name = match && (LINES[match[2]!] ?? LINES[match[1]!]);
   return name ? `${name} line` : 'Train';
 }
+
+/** Line colours, following TransLink's network map but brightened for a dark background. */
+export const COLOURS = {
+  green: '#1fb866',
+  red: '#f0384a',
+  purple: '#c45ab8',
+  blue: '#3f7fe0',
+  yellow: '#ffc20e',
+  sky: '#45c6ee',
+} as const;
+
+const PLACE_COLOUR: Record<string, string> = {
+  BD: COLOURS.yellow,
+  BN: COLOURS.red,
+  CA: COLOURS.green,
+  CL: COLOURS.purple,
+  DB: COLOURS.purple,
+  FG: COLOURS.red,
+  GY: COLOURS.green,
+  IP: COLOURS.green,
+  NA: COLOURS.green,
+  RP: COLOURS.sky,
+  RW: COLOURS.green,
+  SH: COLOURS.blue,
+  SP: COLOURS.sky,
+  VL: COLOURS.yellow,
+};
+
+/** For the key on the map: colour and the lines that use it. */
+export const KEY: [string, string][] = [
+  [COLOURS.green, 'Sunshine Coast, Caboolture, Ipswich and Rosewood'],
+  [COLOURS.red, 'Ferny Grove and Beenleigh'],
+  [COLOURS.purple, 'Doomben and Cleveland'],
+  [COLOURS.blue, 'Shorncliffe'],
+  [COLOURS.yellow, 'Airport and Gold Coast'],
+  [COLOURS.sky, 'Redcliffe Peninsula and Springfield'],
+];
+
+const OTHER = '#a9b9dc';
+
+/** The colours at each end of a route: a through train changes colour in the city. */
+export function routeColours(routeId: string): { from: string; to: string } {
+  const match = /^(?:[a-z]+:)?([A-Z]{2})([A-Z]{2})-/.exec(routeId);
+  const from = match ? PLACE_COLOUR[match[1]!] : undefined;
+  const to = match ? PLACE_COLOUR[match[2]!] : undefined;
+  return { from: from ?? to ?? OTHER, to: to ?? from ?? OTHER };
+}

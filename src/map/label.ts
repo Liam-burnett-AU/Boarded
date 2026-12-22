@@ -1,5 +1,5 @@
 /** Draws a train number as a white tag, matching the mockups. */
-export function trainLabel(text: string, selected: boolean, ratio: number): ImageData {
+export function trainLabel(text: string, colour: string, selected: boolean, ratio: number): ImageData {
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d', { willReadFrequently: true })!;
   const font = '700 14px "Barlow", system-ui, sans-serif';
@@ -22,8 +22,8 @@ export function trainLabel(text: string, selected: boolean, ratio: number): Imag
     box(0, 12, '#ffffff');
     box(3, 10, '#0b0c1e');
   }
-  box(pad, 8, '#28265c');
-  box(pad + 1.5, 7, '#ffffff');
+  box(pad, 8, colour);
+  box(pad + 3, 6, '#ffffff');
   context.font = font;
   context.fillStyle = '#14162f';
   context.textAlign = 'center';

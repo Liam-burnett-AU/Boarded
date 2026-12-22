@@ -10,6 +10,7 @@ import {
   type ShapeFile,
   type StopFile,
 } from './format.ts';
+import { routeColours } from '../live/lines.ts';
 import type { LiveIndex, Reach } from '../live/types.ts';
 import { cutHops, railMap, type Platform } from './rail.ts';
 import { parseGtfsTime } from './time.ts';
@@ -215,11 +216,11 @@ export async function split(options: SplitOptions) {
   for (const r of routes.values()) live.routes[r.route_id!] = Number(r.route_type);
   const railStops = new Set<string>();
   const ends = new Set<string>();
-  const railShapes = new Set<string>();
+  const railShapes = new Map<string, { from: string; to: string }>();
   const stationOf = (id: string) => stops.get(id)!.parent_station || id;
   for (const [routeId, { file, shapes }] of byRoute) {
     if (live.routes[routeId] !== RAIL) continue;
-    for (const shape of shapes) railShapes.add(shape);
+    for (const shape of shapes) railShapes.set(shape, routeColours(routeId));
     for (const pattern of file.patterns) {
       for (const [at, prefixed] of pattern.stops.entries()) {
         const id = prefixed.slice(region.length + 1);
@@ -243,11 +244,12 @@ export async function split(options: SplitOptions) {
       at: [Number(stop.stop_lon), Number(stop.stop_lat)],
     };
   });
-  const lines = [...railShapes].map((shape) =>
-    (points.get(shape) ?? [])
+  const lines = [...railShapes].map(([shape, colours]) => ({
+    ...colours,
+    path: (points.get(shape) ?? [])
       .sort((a, b) => a[0] - b[0])
       .map(([, lat, lon]): [number, number] => [lon, lat]),
-  );
+  }));
   write('live.json', live);
   write('rail.json', railMap(lines, platforms, ends, region));
 

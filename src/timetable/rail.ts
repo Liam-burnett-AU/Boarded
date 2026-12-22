@@ -24,6 +24,116 @@ const round = ([x, y]: Point): Point => [Math.round(x * 1e5) / 1e5, Math.round(y
 const SAME_TRACK = 60;
 const STEP = 20;
 
+function densify(shape: Point[]): Point[] {
+  const dense = shape.slice(0, 1);
+  for (let i = 1; i < shape.length; i++) {
+    const [a, b] = [shape[i - 1]!, shape[i]!];
+    const steps = Math.ceil(metres(a, b) / STEP);
+    for (let s = 1; s <= steps; s++) {
+      dense.push([a[0] + ((b[0] - a[0]) * s) / steps, a[1] + ((b[1] - a[1]) * s) / steps]);
+    }
+  }
+  return dense;
+}
+
+/** Remembers points, to ask whether any lies close to another. */
+function nearby() {
+  const cells = new Map<string, Point[]>();
+  const cell = ([x, y]: Point, dx = 0, dy = 0) =>
+    `${Math.floor((x * METRES_LON) / SAME_TRACK) + dx},${Math.floor((y * METRES_LAT) / SAME_TRACK) + dy}`;
+  return {
+    add(p: Point) {
+      const list = cells.get(cell(p));
+      if (list) list.push(p);
+      else cells.set(cell(p), [p]);
+    },
+    has(p: Point): boolean {
+      for (const dx of [-1, 0, 1]) {
+        for (const dy of [-1, 0, 1]) {
+          if (cells.get(cell(p, dx, dy))?.some((q) => metres(p, q) <= SAME_TRACK)) return true;
+        }
+      }
+      return false;
+    },
+  };
+}
+
+const length = (line: Point[]) => line.slice(1).reduce((sum, p, i) => sum + metres(line[i]!, p), 0);
+
+/** A route's path, with the colour of each end. */
+export interface RouteShape {
+  path: Point[];
+  from: string;
+  to: string;
+}
+
+/**
+ * One entry for every colour on every stretch of track. Shared track gets a
+ * sideways slot for each colour, so they are drawn next to each other.
+ */
+export function colourLines(shapes: RouteShape[], city: Point | undefined): RailMap['lines'] {
+  const pieces = new Map<string, Point[][]>();
+  const add = (colour: string, path: Point[]) => {
+    if (path.length < 2) return;
+    const list = pieces.get(colour);
+    if (list) list.push(path);
+    else pieces.set(colour, [path]);
+  };
+  for (const { path, from, to } of shapes) {
+    let split = -1;
+    if (city && from !== to) {
+      for (let i = 0; i < path.length; i++) {
+        if (split < 0 || metres(path[i]!, city) < metres(path[split]!, city)) split = i;
+      }
+    }
+    if (split < 0) add(to, path);
+    else {
+      add(from, path.slice(0, split + 1));
+      add(to, path.slice(split));
+    }
+  }
+
+  const colours = [...pieces.keys()].sort();
+  const grids = colours.map((colour) => {
+    const grid = nearby();
+    for (const path of pieces.get(colour)!) densify(path).forEach(grid.add);
+    return grid;
+  });
+
+  const out: RailMap['lines'] = [];
+  for (const line of mergeLines([...pieces.values()].flat())) {
+    const dense = densify(line);
+    // which colours run here, as a string of indexes such as "0,3"
+    const here = dense.map((p) => colours.map((_, i) => i).filter((i) => grids[i]!.has(p)).join(','));
+    const runs: { key: string; points: Point[] }[] = [];
+    dense.forEach((p, i) => {
+      const last = runs.at(-1);
+      if (last && (here[i] === last.key || !here[i])) last.points.push(p);
+      else runs.push({ key: here[i]!, points: last ? [last.points.at(-1)!, p] : [p] });
+    });
+    // a very short change is noise where tracks cross or converge
+    const steady: typeof runs = [];
+    for (const run of runs) {
+      const last = steady.at(-1);
+      if (last && (length(run.points) < 150 || last.key === run.key)) last.points.push(...run.points);
+      else if (last && length(last.points) < 150) {
+        last.key = run.key;
+        last.points.push(...run.points);
+      } else steady.push(run);
+    }
+    for (const { key, points } of steady) {
+      if (!key || points.length < 2) continue;
+      // the same direction everywhere, so each colour keeps its side
+      const [a, b] = [points[0]!, points.at(-1)!];
+      const backwards = b[1] - a[1] + (b[0] - a[0]) < 0;
+      const path = simplify(backwards ? [...points].reverse() : points, 0.00006).map(round);
+      const present = key.split(',').map(Number);
+      present.forEach((c, i) => out.push([colours[c]!, i - (present.length - 1) / 2, path]));
+    }
+  }
+  return out;
+}
+
 /** Draws each stretch of railway once, however many route variants run on it. */
 export function mergeLines(shapes: Point[][]): Point[][] {
   const cells = new Map<string, Point[]>();
@@ -100,12 +210,14 @@ function outline(platforms: Point[], reach = 30): Point[] {
 }
 
 export function railMap(
-  shapes: Point[][],
+  shapes: RouteShape[],
   platforms: Platform[],
   ends: Set<string>,
   region: string,
 ): RailMap {
-  const map: RailMap = { lines: mergeLines(shapes), stations: [], platforms: [], outlines: [] };
+  const central = platforms.filter((p) => p.name === 'Central');
+  const city: Point | undefined = central[0]?.at;
+  const map: RailMap = { lines: colourLines(shapes, city), stations: [], platforms: [], outlines: [] };
   for (const [station, list] of Map.groupBy(platforms, (p) => p.station)) {
     const middle: Point = [
       list.reduce((sum, p) => sum + p.at[0], 0) / list.length,

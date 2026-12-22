@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { RailMap, Reach } from '../src/live/types';
 import { reachable, scheduledStops, withLive } from '../src/map/journeys';
 import { board } from '../src/timetable/board';
-import { mergeLines } from '../src/timetable/rail';
+import { colourLines, mergeLines } from '../src/timetable/rail';
+import { COLOURS, routeColours } from '../src/live/lines';
 import { fileName, type RouteFile, type StopFile } from '../src/timetable/format';
 import { split, type Row } from '../src/timetable/split';
 import { formatClock, localNow, parseGtfsTime, runsOn, type Service } from '../src/timetable/time';
@@ -163,7 +164,7 @@ describe('split files', () => {
   it('draws each train line once, with its stations and platforms', async () => {
     const { load } = await build();
     const rail = await load<RailMap>('rail.json');
-    expect(rail.lines).toEqual([[[153, -27.5], [153, -27.6]]]);
+    expect(rail.lines).toEqual([['#a9b9dc', 0, [[153, -27.6], [153, -27.5]]]]);
     expect(rail.stations).toEqual([
       ['Test station platform 1', 153, -27.5, 1, 'seq:station'],
       ['End', 153, -27.6, 1, 'seq:end'],
@@ -182,6 +183,26 @@ describe('split files', () => {
     expect(first).toEqual(main);
     expect(second![0]![0]).toBeCloseTo(153, 2); // starts on the main line
     expect(second!.at(-1)).toEqual([153.01, -27.51]);
+  });
+
+  it('splits a through route at the city and puts shared track side by side', () => {
+    const through: [number, number][] = [[153, -27.5], [153, -27.52], [153, -27.54]];
+    const lines = colourLines(
+      [
+        { path: through, from: 'a', to: 'b' },
+        { path: [[153, -27.52], [153, -27.54]], from: 'c', to: 'c' },
+      ],
+      [153, -27.52],
+    );
+    const at = (colour: string) =>
+      lines.filter((l) => l[0] === colour).map((l) => [l[1], l[2][0]![1], l[2].at(-1)![1]]);
+    // north of the city only the first colour; south of it two colours share
+    expect(at('a')[0]![0]).toBe(0);
+    expect(at('a')[0]![2]).toBe(-27.5);
+    expect(at('b')[0]![0]).toBe(-0.5);
+    expect(at('c')[0]![0]).toBe(0.5);
+    expect(routeColours('seq:SHCL-1')).toEqual({ from: COLOURS.blue, to: COLOURS.purple });
+    expect(routeColours('seq:BRFG-1')).toEqual({ from: COLOURS.red, to: COLOURS.red });
   });
 
   it('lists a trip stop by stop, and where a station leads', async () => {

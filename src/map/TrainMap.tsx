@@ -2,7 +2,7 @@ import { LngLatBounds, Map as MapLibre, setWorkerUrl, type GeoJSONSource } from 
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { lineName } from '../live/lines';
+import { KEY, lineName, routeColours } from '../live/lines';
 import { between, delayText, HIDE_AFTER, opacityForAge, type Point } from '../live/motion';
 import type { RailMap, Vehicle } from '../live/types';
 import { platformLabel, trainLabel } from './label';
@@ -45,6 +45,7 @@ export default function TrainMap() {
   const [highlight, setHighlight] = useState<Highlight | null>(null);
   const [rail, setRail] = useState<RailMap | null>(null);
   const [failed, setFailed] = useState(false);
+  const [showKey, setShowKey] = useState(false);
   const { data, problem } = useTrains();
 
   useEffect(() => {
@@ -70,7 +71,8 @@ export default function TrainMap() {
     map.setMissingStyleImageResolver((id) => {
       const [kind, ...label] = id.split(':');
       if ((kind === 't' || kind === 's') && !map.hasImage(id)) {
-        map.addImage(id, trainLabel(label.join(':'), kind === 's', ratio), { pixelRatio: ratio });
+        const [colour, ...text] = label;
+        map.addImage(id, trainLabel(text.join(':'), colour!, kind === 's', ratio), { pixelRatio: ratio });
       } else if (kind === 'p' && !map.hasImage(id)) {
         map.addImage(id, platformLabel(label.join(':'), ratio), { pixelRatio: ratio });
       }
@@ -92,7 +94,7 @@ export default function TrainMap() {
             type: 'Feature' as const,
             properties: {
               id: track.vehicle.id,
-              image: `${chosen ? 's' : 't'}:${track.vehicle.label}`,
+              image: `${chosen ? 's' : 't'}:${routeColours(track.vehicle.routeId).to}:${track.vehicle.label}`,
               opacity,
               order: chosen ? 1 : 0,
             },
@@ -254,8 +256,21 @@ export default function TrainMap() {
       <div class="chips">
         <a class="chip" href="#/map" aria-label="Back to map choices">‹</a>
         <span class="chip on" aria-current="true">Trains</span>
+        <button type="button" class="chip" aria-expanded={showKey} onClick={() => setShowKey(!showKey)}>
+          Key
+        </button>
         {shown !== undefined && <span class="count">{shown} live</span>}
       </div>
+      {showKey && (
+        <ul class="key">
+          {KEY.map(([colour, lines]) => (
+            <li key={colour}>
+              <span class="swatch" style={{ background: colour }} aria-hidden="true" />
+              {lines}
+            </li>
+          ))}
+        </ul>
+      )}
       <div class={`sheet${station || trip ? ' tall' : ''}`} aria-live={station || trip ? 'off' : 'polite'}>
         {(vehicle || station || trip) && (
           <div class="sheet-tools">
@@ -296,7 +311,10 @@ export default function TrainMap() {
             <div class="sheet-head">
               <div>
                 <h2>Train {vehicle.label}</h2>
-                <p class="secondary">{lineName(vehicle.routeId)}</p>
+                <p class="secondary">
+                  <span class="swatch" style={{ background: routeColours(vehicle.routeId).to }} aria-hidden="true" />
+                  {lineName(vehicle.routeId)}
+                </p>
               </div>
               {next?.time && (
                 <strong class="clock">
