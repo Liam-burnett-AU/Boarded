@@ -2,5 +2,7 @@
   // Phase 0 serves the built site only. The live data Worker arrives in Phase 2.
   "name": "boarded",
   "compatibility_date": "2026-12-01",
+  // runs before every deploy, so no build command is needed in the dashboard
+  "build": { "command": "npm run build" },
   "assets": { "directory": "./dist" }
 }

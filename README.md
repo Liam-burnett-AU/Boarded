@@ -59,7 +59,7 @@ npm run preview  # serve the built site, including offline support
 
 The site is set up for Cloudflare Workers static assets (`wrangler.jsonc`). In the Cloudflare dashboard, import this repository and use:
 
-* Build command: `npm run build`
+* Build command: leave empty (`wrangler.jsonc` runs the build)
 * Deploy command: `npx wrangler deploy`
 
 ## Roadmap
