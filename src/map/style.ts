@@ -1,6 +1,6 @@
 import type { StyleSpecification } from 'maplibre-gl';
 
-/** A quiet dark base map: water and main roads, then buildings and tracks up close. */
+/** A quiet dark base map: water, roads and every bridge, then buildings and tracks up close. */
 export const BASE_STYLE: StyleSpecification = {
   version: 8,
   glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
@@ -37,6 +37,29 @@ export const BASE_STYLE: StyleSpecification = {
       minzoom: 13,
       filter: ['match', ['get', 'class'], ['rail', 'transit'], true, false],
       paint: { 'line-color': '#5a6ca8', 'line-width': 1.5 },
+    },
+    {
+      id: 'streets',
+      type: 'line',
+      source: 'base',
+      'source-layer': 'transportation',
+      minzoom: 13,
+      filter: ['match', ['get', 'class'], ['tertiary', 'minor', 'busway', 'service'], true, false],
+      paint: { 'line-color': '#1f2247', 'line-width': 1 },
+    },
+    {
+      // every crossing: road, busway and footbridge, so none goes missing over water
+      id: 'bridges',
+      type: 'line',
+      source: 'base',
+      'source-layer': 'transportation',
+      minzoom: 11,
+      filter: [
+        'all',
+        ['==', ['get', 'brunnel'], 'bridge'],
+        ['match', ['get', 'class'], ['rail', 'transit', 'ferry'], false, true],
+      ],
+      paint: { 'line-color': '#4a5289', 'line-width': 2.5 },
     },
     {
       id: 'roads',

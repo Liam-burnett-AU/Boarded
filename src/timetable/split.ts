@@ -11,8 +11,9 @@ import {
   type StopFile,
 } from './format.ts';
 import { OTHER, routeColours } from '../live/lines.ts';
-import type { LiveIndex, Reach, RouteList } from '../live/types.ts';
+import type { BusStopCell, LiveIndex, Reach, RouteList } from '../live/types.ts';
 import { routeMap } from './routemap.ts';
+import { cellOf } from './cells.ts';
 import { cutHops, railMap, type Platform } from './rail.ts';
 import { parseGtfsTime } from './time.ts';
 
@@ -213,6 +214,7 @@ export async function split(options: SplitOptions) {
   }
 
   const RAIL = 2;
+  const BUS = 3;
   const live: LiveIndex = { region, timeZone: options.timeZone, routes: {}, railStops: {} };
   for (const r of routes.values()) live.routes[r.route_id!] = Number(r.route_type);
   const railStops = new Set<string>();
@@ -275,6 +277,27 @@ export async function split(options: SplitOptions) {
     }
   }
   write('reach.json', reach);
+
+  const served = new Map<string, Set<string>>();
+  for (const [routeId, { file }] of byRoute) {
+    if (live.routes[routeId] !== BUS) continue;
+    for (const id of file.patterns.flatMap((p) => p.stops)) {
+      const raw = id.slice(region.length + 1);
+      served.set(raw, (served.get(raw) ?? new Set()).add(file.shortName));
+    }
+  }
+  const cells = new Map<string, BusStopCell>();
+  const byNumber = new Intl.Collator('en-AU', { numeric: true }).compare;
+  for (const [id, numbers] of served) {
+    const stop = stops.get(id)!;
+    const [lon, lat] = [Number(stop.stop_lon), Number(stop.stop_lat)];
+    const key = cellOf(lon, lat);
+    let cell = cells.get(key);
+    if (!cell) cells.set(key, (cell = []));
+    cell.push([prefix(id), stop.stop_name!, lon, lat, [...numbers].sort(byNumber)]);
+  }
+  for (const [key, cell] of cells) write(`busstops/${key}.json`, cell);
+  write('busstops/index.json', [...cells.keys()]);
 
   const list: RouteList = [];
   for (const [routeId, { file }] of byRoute) {

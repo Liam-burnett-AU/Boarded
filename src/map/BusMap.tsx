@@ -1,7 +1,8 @@
 import { LngLatBounds, Marker, type GeoJSONSource, type Map as MapLibre } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { HIDE_AFTER } from '../live/motion';
-import type { Direction, RouteList, RouteMapFile, Vehicle, VehiclesResponse } from '../live/types';
+import type { BusStopCell, Direction, RouteList, RouteMapFile, Vehicle, VehiclesResponse } from '../live/types';
+import { cellsIn } from '../timetable/cells';
 import { fileName, type RouteFile } from '../timetable/format';
 import { createMap, near } from './base';
 import { load, loadRoute } from './data';
@@ -14,6 +15,8 @@ import { vehicleLayer, type Look } from './vehicles';
 const TAG = '#3f7fe0';
 /** closer than this, buses in view are drawn without picking a route */
 const NEARBY_ZOOM = 12;
+/** closer than this, every bus stop in view is drawn */
+const STOPS_ZOOM = 14;
 
 interface Chosen {
   id: string;
@@ -40,6 +43,9 @@ export default function BusMap() {
   const [selected, setSelected] = useState<string | null>(null);
   const [stopId, setStopId] = useState<string | null>(null);
   const [showStops, setShowStops] = useState(false);
+  /** a stop tapped while no route is picked */
+  const [anyStop, setAnyStop] = useState<{ id: string; name: string; served: string[] } | null>(null);
+  const stopsHere = useRef(new Map<string, BusStopCell[number]>());
   const [locationNote, setLocationNote] = useState('');
 
   const { data, problem } = useLive<VehiclesResponse>(
@@ -129,6 +135,32 @@ export default function BusMap() {
         },
         paint: { 'text-color': '#ffffff', 'text-halo-color': '#0b0c1e', 'text-halo-width': 1.5 },
       });
+      map.addSource('all-stops', { type: 'geojson', data: empty });
+      map.addLayer({
+        id: 'all-stops',
+        type: 'circle',
+        source: 'all-stops',
+        paint: {
+          'circle-radius': ['case', ['get', 'chosen'], 9, 5],
+          'circle-color': '#14162f',
+          'circle-stroke-color': '#a9b9dc',
+          'circle-stroke-width': ['case', ['get', 'chosen'], 4, 2],
+        },
+      });
+      map.addLayer({
+        id: 'all-stop-names',
+        type: 'symbol',
+        source: 'all-stops',
+        minzoom: 16,
+        layout: {
+          'text-field': ['get', 'name'],
+          'text-font': ['Noto Sans Regular'],
+          'text-size': 12,
+          'text-offset': [0, 1],
+          'text-anchor': 'top',
+        },
+        paint: { 'text-color': '#a9b9dc', 'text-halo-color': '#0b0c1e', 'text-halo-width': 1.5 },
+      });
       layer.attach();
       setReady(true);
     });
@@ -141,6 +173,9 @@ export default function BusMap() {
     map.on('click', ({ point }) => {
       const bus = map.getLayer('buses') ? near(map, point, ['buses']) : undefined;
       const stop = !bus && map.getLayer('route-stops') ? near(map, point, ['route-stops']) : undefined;
+      const other = !bus && !stop ? near(map, point, ['all-stops']) : undefined;
+      const found = stopsHere.current.get(other?.properties.id as string);
+      setAnyStop(found ? { id: found[0], name: found[1], served: found[4] } : null);
       setShowStops(false);
       setPicking(false);
       setSelected((bus?.properties.id as string | undefined) ?? null);
@@ -207,6 +242,39 @@ export default function BusMap() {
     };
   }, [wanted]);
 
+  // every stop in view, once zoomed in; a picked route shows only its own
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    const source = map.getSource('all-stops') as GeoJSONSource | undefined;
+    let current = true;
+    (async () => {
+      let found: BusStopCell = [];
+      if (!wanted && map.getZoom() >= STOPS_ZOOM) {
+        const bounds = map.getBounds();
+        const exists = new Set(await load<string[]>('busstops/index.json'));
+        const cells = cellsIn(bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth());
+        const files = await Promise.all(
+          cells.filter((c) => exists.has(c)).map((c) => load<BusStopCell>(`busstops/${c}.json`)),
+        );
+        found = files.flat().filter(([, , lon, lat]) => bounds.contains([lon, lat]));
+      }
+      if (!current) return;
+      stopsHere.current = new Map(found.map((s) => [s[0], s]));
+      source?.setData({
+        type: 'FeatureCollection',
+        features: found.map(([id, name, lon, lat]) => ({
+          type: 'Feature',
+          properties: { id, name, chosen: id === anyStop?.id },
+          geometry: { type: 'Point', coordinates: [lon, lat] },
+        })),
+      });
+    })().catch((error: unknown) => console.warn('Bus stops are unavailable', error));
+    return () => {
+      current = false;
+    };
+  }, [ready, view, wanted, anyStop]);
+
   const shownWay: Direction | undefined = chosen?.map.directions.find((d) => d.id === direction);
 
   useEffect(() => {
@@ -241,6 +309,7 @@ export default function BusMap() {
     setSearch('');
     setSelected(null);
     setStopId(null);
+    setAnyStop(null);
     setShowStops(false);
   };
 
@@ -266,7 +335,7 @@ export default function BusMap() {
   const matches = routes.filter((r) =>
     `${r[1]} ${r[2]}`.toLowerCase().includes(search.trim().toLowerCase()),
   );
-  const tall = picking || showStops || stopId !== null;
+  const tall = picking || showStops || stopId !== null || anyStop !== null;
 
   return (
     <div class="map-screen">
@@ -362,7 +431,22 @@ export default function BusMap() {
               stopId={stopId}
               name={chosen.map.stops[stopId]?.[0] ?? 'Stop'}
               routeId={chosen.id}
-              number={number ?? ''}
+              numbers={numbers.current}
+              timeZone={timeZone}
+            />
+          </>
+        ) : anyStop ? (
+          <>
+            <div class="sheet-tools">
+              <button type="button" class="close" onClick={() => setAnyStop(null)}>
+                Close
+              </button>
+            </div>
+            <StopPanel
+              stopId={anyStop.id}
+              name={anyStop.name}
+              served={anyStop.served}
+              numbers={numbers.current}
               timeZone={timeZone}
             />
           </>
@@ -395,7 +479,7 @@ export default function BusMap() {
             {!data
               ? 'Loading live buses…'
               : zoomedIn
-                ? `Tap a bus. ${locationNote}`
+                ? `Tap a bus or a stop. Zoom in for more stops. ${locationNote}`
                 : 'Zoom in to see buses, or pick a route.'}
           </p>
         )}

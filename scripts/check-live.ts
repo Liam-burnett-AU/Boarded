@@ -1,7 +1,7 @@
 /** Usage: node scripts/check-live.ts <data folder>. Runs the Worker's join on the real feeds. */
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { LiveIndex, RailMap, Reach, RouteList, RouteMapFile } from '../src/live/types.ts';
+import type { BusStopCell, LiveIndex, RailMap, Reach, RouteList, RouteMapFile } from '../src/live/types.ts';
 import { lineName } from '../src/live/lines.ts';
 import { reachable, scheduledStops } from '../src/map/journeys.ts';
 import { board } from '../src/timetable/board.ts';
@@ -73,6 +73,13 @@ console.log(`::notice title=buses::${JSON.stringify({
   ms: busMs,
 })}`);
 if (drawable < allBuses.length * 0.9) process.exitCode = 1;
+const cellNames = await read<string[]>('busstops/index.json');
+const cellSizes = await Promise.all(cellNames.map(async (c) => (await read<BusStopCell>(`busstops/${c}.json`)).length));
+console.log(`::notice title=busstops::${JSON.stringify({
+  stops: cellSizes.reduce((a, b) => a + b, 0),
+  squares: cellNames.length,
+  biggestSquare: Math.max(...cellSizes),
+})}`);
 console.log(`::notice title=station::${JSON.stringify({
   stopListsFound: `${listed}/${list.length}`,
   fromCentral: { departures: day.length, stations: found.stations.size, tracks: found.lines.length },

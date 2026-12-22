@@ -95,4 +95,7 @@ export interface RouteMapFile {
 
 export type Mode = 'train' | 'bus';
 
+/** data/<region>/busstops/<cell>.json: id, name, lon, lat, route numbers */
+export type BusStopCell = [string, string, number, number, string[]][];
+
 export type Counts = Partial<Record<'train' | 'bus' | 'ferry' | 'tram', number>>;

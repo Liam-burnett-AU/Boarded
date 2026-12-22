@@ -4,6 +4,7 @@ import { reachable, scheduledStops, withLive } from '../src/map/journeys';
 import { board } from '../src/timetable/board';
 import { colourLines, mergeLines } from '../src/timetable/rail';
 import { COLOURS, routeColours } from '../src/live/lines';
+import { cellOf, cellsIn } from '../src/timetable/cells';
 import { routeMap } from '../src/timetable/routemap';
 import { fileName, type RouteFile, type StopFile } from '../src/timetable/format';
 import { split, type Row } from '../src/timetable/split';
@@ -261,6 +262,12 @@ describe('split files', () => {
     ]);
     expect(map.directions[0]!.path).toEqual([[153, -27.4], [153, -27.5]]);
     expect(map.stops['seq:a']).toEqual(['A', 153, -27.4, '']);
+  });
+
+  it('files bus stops by map square', () => {
+    expect(cellOf(153.025, -27.47)).toBe('1530_-275');
+    expect(cellsIn(153.0, -27.5, 153.11, -27.45)).toEqual(['1530_-275', '1531_-275']);
+    expect(cellsIn(153.02, -27.48, 153.03, -27.47)).toEqual(['1530_-275']);
   });
 
   it('makes safe file names', () => {
