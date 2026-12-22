@@ -50,6 +50,8 @@ jobs:
           echo "::notice title=split::$(cat "$RUNNER_TEMP/summary.json")"
       - name: Check against the raw timetable
         run: python3 -I scripts/check-departures.py "$RUNNER_TEMP/gtfs" public/data/seq
+      - name: Diagnose bus stop times
+        run: node scripts/diagnose.ts public/data/seq
       - name: Check the live trains join
         run: node scripts/check-live.ts public/data/seq
       - name: Show departures for one stop
