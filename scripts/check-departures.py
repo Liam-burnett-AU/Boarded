@@ -65,6 +65,7 @@ christmas = datetime.date(today.year, 12, 25)
 moments = [(today, "08:00"), (today, "23:30"), (today + datetime.timedelta(1), "00:00"), (christmas, "09:00")]
 
 failures = 0
+results = []
 for stop, members in chosen.items():
     for date, clock in moments:
         start = seconds(clock + ":00")
@@ -82,8 +83,11 @@ for stop, members in chosen.items():
         actual = json.loads(out)
         ok = sorted(actual) == sorted(expected)
         failures += not ok
-        print(f"::{'notice' if ok else 'error'} title=check::{stops[stop]['stop_name']} [{stop}] {date} {clock}: "
-              f"{len(expected)} expected, {len(actual)} built, {'match' if ok else 'MISMATCH'}")
+        results.append(f"{stops[stop]['stop_name']} [{stop}] {date} {clock}: "
+                       f"{len(expected)} expected, {len(actual)} built, {'match' if ok else 'MISMATCH'}")
+
+# one annotation: GitHub only keeps the first ten from a step
+print(f"::{'error' if failures else 'notice'} title=check::" + "%0A".join(results).replace("\n", "%0A"))
 
 for stop in (station, busiest):
     board = subprocess.run(["node", "scripts/departures.ts", data, stop, today.strftime("%Y%m%d"), "08:00"],

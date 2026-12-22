@@ -60,7 +60,7 @@ jobs:
             node scripts/departures.ts "$RUNNER_TEMP/seq" "$STOP" "$DATE" "$TIME"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: seq-timetable
           path: ${{ runner.temp }}/seq
