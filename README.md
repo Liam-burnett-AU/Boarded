@@ -72,7 +72,7 @@ For local work, `npm run dev` serves the app and `npx wrangler dev` runs the Wor
 
 - [x] Website and iPhone install
 - [x] Timetable processing
-- [ ] Live train map
+- [x] Live train map
 - [ ] Buses, ferries and trams
 - [ ] Stops, search and alerts
 - [ ] Guess my ride
