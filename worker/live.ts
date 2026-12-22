@@ -1,4 +1,4 @@
-import type { LiveIndex, NextStop, Vehicle } from '../src/live/types.ts';
+import type { LiveIndex, LiveStop, NextStop, Vehicle } from '../src/live/types.ts';
 import { tripUpdates, vehiclePositions } from './gtfs-rt.ts';
 
 const RAIL = 2;
@@ -32,5 +32,14 @@ export function trains(index: LiveIndex, positions: Uint8Array, updates: Uint8Ar
       time: v.time,
       next,
     };
+  });
+}
+
+/** Live times for every stop one trip still reports. */
+export function tripStops(index: LiveIndex, tripId: string, updates: Uint8Array): LiveStop[] {
+  const raw = tripId.slice(tripId.indexOf(':') + 1);
+  return (tripUpdates(updates, new Set([raw])).get(raw) ?? []).flatMap((u) => {
+    const stop = index.railStops[u.stopId];
+    return stop ? [{ name: stop[0], platform: stop[1], time: u.time, delay: u.delay }] : [];
   });
 }

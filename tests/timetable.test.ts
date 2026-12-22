@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { RailMap } from '../src/live/types';
+import type { RailMap, Reach } from '../src/live/types';
+import { reachable, scheduledStops, withLive } from '../src/map/journeys';
 import { board } from '../src/timetable/board';
 import { mergeLines } from '../src/timetable/rail';
 import { fileName, type RouteFile, type StopFile } from '../src/timetable/format';
@@ -164,8 +165,8 @@ describe('split files', () => {
     const rail = await load<RailMap>('rail.json');
     expect(rail.lines).toEqual([[[153, -27.5], [153, -27.6]]]);
     expect(rail.stations).toEqual([
-      ['Test station platform 1', 153, -27.5, 1],
-      ['End', 153, -27.6, 1],
+      ['Test station platform 1', 153, -27.5, 1, 'seq:station'],
+      ['End', 153, -27.6, 1, 'seq:end'],
     ]);
     expect(rail.platforms).toEqual([['1', 153, -27.5]]);
     expect(rail.outlines).toHaveLength(2);
@@ -181,6 +182,37 @@ describe('split files', () => {
     expect(first).toEqual(main);
     expect(second![0]![0]).toBeCloseTo(153, 2); // starts on the main line
     expect(second!.at(-1)).toEqual([153.01, -27.51]);
+  });
+
+  it('lists a trip stop by stop, and where a station leads', async () => {
+    const { load } = await build();
+    const route = await load<RouteFile>('routes/r-1.json');
+    const reach = await load<Reach>('reach.json');
+    expect(scheduledStops(route, 'seq:day', reach)).toEqual([
+      { stationId: 'seq:station', name: 'Test station platform 1', platform: '1', time: at('09:00:00') },
+      { stationId: 'seq:end', name: 'End', platform: '', time: at('09:09:00') },
+    ]);
+    expect(scheduledStops(route, 'seq:unknown', reach)).toBeNull();
+
+    const leaving = [{ routeId: 'seq:r-1', tripId: 'seq:day' }];
+    const routes = new Map([['seq:r-1', route]]);
+    const from = reachable('seq:station', leaving, routes, reach);
+    expect([...from.stations]).toEqual(['seq:end']);
+    expect(from.lines).toEqual([[[153, -27.5], [153, -27.6]]]);
+    // nothing lies beyond the end of the line
+    expect(reachable('seq:end', leaving, routes, reach).stations.size).toBe(0);
+  });
+
+  it('marks passed stops and adds live times', () => {
+    const stops = ['A', 'B', 'C'].map((name, i) => ({ stationId: name, name, platform: '1', time: i }));
+    const live = [{ name: 'B', platform: '2', time: 100, delay: 60 }];
+    expect(withLive(stops, live, 'B').map((s) => [s.passed, s.live?.platform])).toEqual([
+      [true, undefined],
+      [false, '2'],
+      [false, undefined],
+    ]);
+    // the minute of delay at B carries on to C; the passed stop keeps its timetable time
+    expect(withLive(stops, live, 'B').map((s) => s.expected)).toEqual([0, 61, 62]);
   });
 
   it('makes safe file names', () => {

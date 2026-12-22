@@ -1,8 +1,10 @@
 import type { Feature, GeoJsonProperties } from 'geojson';
-import type { Map as MapLibre } from 'maplibre-gl';
+import type { ExpressionSpecification, GeoJSONSource, Map as MapLibre } from 'maplibre-gl';
 import type { RailMap } from '../live/types';
 
 let loading: Promise<RailMap> | undefined;
+
+const RAIL_OPACITY: ExpressionSpecification = ['interpolate', ['linear'], ['zoom'], 13, 1, 15, 0.25];
 
 /** Downloaded once and reused each time the map is opened. */
 export function loadRail(attempts = 3): Promise<RailMap> {
@@ -38,7 +40,7 @@ export function addRail(map: MapLibre, rail: RailMap, below: string) {
     properties: {},
     geometry: { type: 'Polygon', coordinates: [ring] },
   })));
-  map.addSource('stations', features(rail.stations, ([name, lon, lat, end]) => point(lon, lat, { name, end })));
+  map.addSource('stations', features(rail.stations, ([name, lon, lat, end, id]) => point(lon, lat, { name, end, id })));
   map.addSource('platforms', features(rail.platforms, ([number, lon, lat]) => point(lon, lat, { image: `p:${number}` })));
 
   map.addLayer({
@@ -54,7 +56,16 @@ export function addRail(map: MapLibre, rail: RailMap, below: string) {
     source: 'rail',
     layout: { 'line-join': 'round', 'line-cap': 'round' },
     // up close the real tracks take over
-    paint: { 'line-color': '#7fa0dc', 'line-width': 3, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 13, 1, 15, 0.25] },
+    paint: { 'line-color': '#7fa0dc', 'line-width': 3, 'line-opacity': RAIL_OPACITY },
+  }, below);
+  map.addSource('reach', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({
+    id: 'reach-lines',
+    type: 'line',
+    source: 'reach',
+    filter: ['==', ['geometry-type'], 'LineString'],
+    layout: { 'line-join': 'round', 'line-cap': 'round' },
+    paint: { 'line-color': '#ffffff', 'line-width': 5 },
   }, below);
   map.addLayer({
     id: 'outline',
@@ -67,9 +78,22 @@ export function addRail(map: MapLibre, rail: RailMap, below: string) {
     id: 'station-dots',
     type: 'circle',
     source: 'stations',
-    minzoom: 9.5,
+    minzoom: 8,
     maxzoom: 15,
-    paint: { 'circle-radius': 3.5, 'circle-color': '#ffffff', 'circle-stroke-color': '#3d5c93', 'circle-stroke-width': 1.5 },
+    paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8.5, 2.5, 11, 4], 'circle-color': '#ffffff', 'circle-stroke-color': '#3d5c93', 'circle-stroke-width': 1.5 },
+  }, below);
+  map.addLayer({
+    id: 'reach-stations',
+    type: 'circle',
+    source: 'reach',
+    filter: ['==', ['geometry-type'], 'Point'],
+    // the chosen station is larger, so it does not rely on colour alone
+    paint: {
+      'circle-radius': ['case', ['get', 'chosen'], 9, 5],
+      'circle-color': ['case', ['get', 'chosen'], '#3d5c93', '#ffffff'],
+      'circle-stroke-color': ['case', ['get', 'chosen'], '#ffffff', '#28265c'],
+      'circle-stroke-width': ['case', ['get', 'chosen'], 3, 2],
+    },
   }, below);
   const names = (id: string, end: 0 | 1, minzoom: number) =>
     map.addLayer({
@@ -97,4 +121,29 @@ export function addRail(map: MapLibre, rail: RailMap, below: string) {
     minzoom: 15,
     layout: { 'icon-image': ['get', 'image'], 'icon-allow-overlap': true },
   }, below);
+}
+
+/** Shows where the chosen station's trains go, or clears it. */
+export function showReach(
+  map: MapLibre,
+  rail: RailMap,
+  chosen: string | null,
+  highlight: { stations: Set<string>; lines: [number, number][][] } | null,
+) {
+  const source = map.getSource('reach') as GeoJSONSource | undefined;
+  if (!source) return;
+  const stations = rail.stations.filter((s) => s[4] === chosen || highlight?.stations.has(s[4]));
+  source.setData({
+    type: 'FeatureCollection',
+    features: [
+      ...(highlight?.lines ?? []).map((path): Feature => ({
+        type: 'Feature',
+        properties: {},
+        geometry: { type: 'LineString', coordinates: path },
+      })),
+      ...stations.map(([, lon, lat, , id]) => point(lon, lat, { id, chosen: id === chosen })),
+    ],
+  });
+  // fade the other lines so the highlighted ones stand out
+  map.setPaintProperty('rail', 'line-opacity', highlight ? 0.25 : RAIL_OPACITY);
 }

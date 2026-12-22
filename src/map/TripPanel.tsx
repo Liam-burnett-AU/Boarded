@@ -1,0 +1,83 @@
+import { useEffect, useState } from 'preact/hooks';
+import { lineName } from '../live/lines';
+import { delayText } from '../live/motion';
+import type { LiveStop, Vehicle } from '../live/types';
+import { formatClock } from '../timetable/time';
+import { clockIn } from './clock';
+import { loadLiveTrip, loadReach, loadRoute } from './data';
+import { scheduledStops, withLive, type TripStop } from './journeys';
+
+interface Props {
+  tripId: string;
+  routeId: string;
+  /** present when the train is on the map right now */
+  vehicle: Vehicle | undefined;
+  timeZone: string;
+  /** changes with every live update, to refresh the times */
+  updated: number;
+}
+
+/** Every stop on one trip, with live times where TransLink gives them. */
+export function TripPanel({ tripId, routeId, vehicle, timeZone, updated }: Props) {
+  const [stops, setStops] = useState<TripStop[] | null | 'failed'>();
+  const [live, setLive] = useState<LiveStop[]>([]);
+
+  useEffect(() => {
+    let current = true;
+    setStops(undefined);
+    Promise.all([loadRoute(routeId), loadReach()]).then(
+      ([route, reach]) => current && setStops(scheduledStops(route, tripId, reach)),
+      () => current && setStops('failed'),
+    );
+    return () => {
+      current = false;
+    };
+  }, [tripId, routeId]);
+
+  useEffect(() => {
+    const request = new AbortController();
+    // without live times the timetable is still shown, labelled as scheduled
+    loadLiveTrip(tripId, request.signal).then(
+      (r) => setLive(r.stops),
+      (error: unknown) => !request.signal.aborted && console.warn(error),
+    );
+    return () => request.abort();
+  }, [tripId, updated]);
+
+  const next = vehicle?.next?.name;
+  return (
+    <>
+      <h2>{vehicle ? `Train ${vehicle.label}` : lineName(routeId)}</h2>
+      <p class="secondary">
+        {vehicle ? lineName(routeId) : 'Not on the map yet. Times are from the timetable.'}
+      </p>
+      {stops === undefined && <p class="secondary">Loading stops…</p>}
+      {stops === 'failed' && <p class="note">The stops could not be loaded. Check your connection.</p>}
+      {stops === null && <p class="note">This train is not in the timetable.</p>}
+      {Array.isArray(stops) && (
+        <ol class="stops">
+          {withLive(stops, live, next).map((s) => {
+            const late = (s.live?.delay ?? 0) >= 60;
+            return (
+              <li class={s.passed ? 'passed' : s.name === next ? 'here' : ''}>
+                <span>
+                  <strong>{s.name}</strong>
+                  <span class="secondary">
+                    {s.passed ? 'Passed' : s.name === next ? 'Next stop' : ''}
+                    {(s.live?.platform || s.platform) && ` Platform ${s.live?.platform || s.platform}`}
+                  </span>
+                  {!s.passed && s.live?.delay != null && (
+                    <span class={late ? 'note' : 'secondary'}>{delayText(s.live.delay)}</span>
+                  )}
+                </span>
+                <strong class="when">
+                  {!s.passed && s.live?.time ? clockIn(timeZone, s.live.time) : formatClock(s.expected)}
+                </strong>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </>
+  );
+}

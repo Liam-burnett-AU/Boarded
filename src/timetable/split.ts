@@ -10,8 +10,8 @@ import {
   type ShapeFile,
   type StopFile,
 } from './format.ts';
-import type { LiveIndex } from '../live/types.ts';
-import { railMap, type Platform } from './rail.ts';
+import type { LiveIndex, Reach } from '../live/types.ts';
+import { cutHops, railMap, type Platform } from './rail.ts';
 import { parseGtfsTime } from './time.ts';
 
 export type Row = Record<string, string>;
@@ -236,6 +236,7 @@ export async function split(options: SplitOptions) {
   const platforms = [...railStops].map((id): Platform => {
     const stop = stops.get(id)!;
     return {
+      id,
       station: stationOf(id),
       name: live.railStops[id]![0],
       platform: stop.platform_code ?? '',
@@ -248,7 +249,27 @@ export async function split(options: SplitOptions) {
       .map(([, lat, lon]): [number, number] => [lon, lat]),
   );
   write('live.json', live);
-  write('rail.json', railMap(lines, platforms, ends));
+  write('rail.json', railMap(lines, platforms, ends, region));
+
+  const reach: Reach = { stops: {}, hops: {} };
+  for (const p of platforms) reach.stops[prefix(p.id)] = [prefix(p.station), p.name, p.platform];
+  const position = (id: string): [number, number] => [
+    Number(stops.get(id)!.stop_lon),
+    Number(stops.get(id)!.stop_lat),
+  ];
+  for (const [routeId, { file }] of byRoute) {
+    if (live.routes[routeId] !== RAIL) continue;
+    for (const pattern of file.patterns) {
+      const ids = pattern.stops.map((s) => s.slice(region.length + 1));
+      const keys = ids.slice(1).map((id, i) => `${prefix(stationOf(ids[i]!))}>${prefix(stationOf(id))}`);
+      if (keys.every((key) => key in reach.hops)) continue;
+      const shape = (points.get(pattern.shape.slice(region.length + 1)) ?? []).map(
+        ([, lat, lon]): [number, number] => [lon, lat],
+      );
+      cutHops(shape, ids.map(position)).forEach((path, i) => (reach.hops[keys[i]!] ??= path));
+    }
+  }
+  write('reach.json', reach);
 
   const children = new Map<string, string[]>();
   for (const s of stops.values()) {

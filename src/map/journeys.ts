@@ -1,0 +1,78 @@
+/** Works out what to show for a trip or a station, from the small timetable files. */
+import type { LiveStop, Reach } from '../live/types.ts';
+import type { RouteFile } from '../timetable/format.ts';
+
+export interface TripStop {
+  stationId: string;
+  name: string;
+  platform: string;
+  /** seconds from the start of the service day */
+  time: number;
+}
+
+/** Every stop of one trip with its scheduled time, or null if the timetable lacks it. */
+export function scheduledStops(route: RouteFile, tripId: string, reach: Reach): TripStop[] | null {
+  const trip = route.trips.find((t) => t[0] === tripId);
+  if (!trip) return null;
+  const [, , profileAt, start] = trip;
+  const profile = route.profiles[profileAt]!;
+  return route.patterns[profile.pattern]!.stops.map((stopId, i) => {
+    const [stationId, name, platform] = reach.stops[stopId] ?? [stopId, stopId, ''];
+    const offset = i === 0 ? profile.departures[i]! : (profile.arrivals ?? profile.departures)[i]!;
+    return { stationId, name, platform, time: start + offset };
+  });
+}
+
+export interface ShownStop extends TripStop {
+  live: LiveStop | undefined;
+  passed: boolean;
+  /** like time, but allowing for the delay */
+  expected: number;
+}
+
+/** Adds live times, and marks the stops before the one the train is heading to. */
+export function withLive(stops: TripStop[], live: LiveStop[], nextName: string | undefined): ShownStop[] {
+  const next = nextName === undefined ? -1 : stops.findIndex((s) => s.name === nextName);
+  let late: number | null = null;
+  return stops.map((stop, i) => {
+    const found = live.find((l) => l.name === stop.name);
+    if (found && found.delay !== null) late = found.delay;
+    const passed = i < next;
+    // a delay holds for the later stops until TransLink reports a different one
+    const expected = passed ? stop.time : stop.time + (found?.delay ?? late ?? 0);
+    return { ...stop, live: found, passed, expected };
+  });
+}
+
+/** Stations and track reachable without changing trains, from the trips that leave here. */
+export function reachable(
+  stationId: string,
+  departures: { routeId: string; tripId: string }[],
+  routes: Map<string, RouteFile>,
+  reach: Reach,
+): { stations: Set<string>; lines: [number, number][][]; trips: Set<string> } {
+  const stations = new Set<string>();
+  const hops = new Set<string>();
+  const trips = new Map(
+    [...routes].map(([id, route]) => [id, new Map(route.trips.map((t) => [t[0], t[2]]))]),
+  );
+  for (const { routeId, tripId } of departures) {
+    const route = routes.get(routeId);
+    const profile = trips.get(routeId)?.get(tripId);
+    if (!route || profile === undefined) continue;
+    const calls = route.patterns[route.profiles[profile]!.pattern]!.stops.map(
+      (s) => reach.stops[s]?.[0] ?? s,
+    );
+    const here = calls.indexOf(stationId);
+    if (here < 0) continue;
+    for (let i = here + 1; i < calls.length; i++) {
+      stations.add(calls[i]!);
+      hops.add(`${calls[i - 1]}>${calls[i]}`);
+    }
+  }
+  return {
+    stations,
+    lines: [...hops].flatMap((h) => (reach.hops[h] ? [reach.hops[h]] : [])),
+    trips: new Set(departures.map((d) => d.tripId)),
+  };
+}

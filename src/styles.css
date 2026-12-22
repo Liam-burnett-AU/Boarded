@@ -256,3 +256,78 @@ main {
 .clock {
   font: 700 2rem 'Barlow Semi Condensed', system-ui, sans-serif;
 }
+
+.sheet.tall {
+  height: 55%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sheet-tools {
+  margin-bottom: 0.5rem;
+  display: flex;
+  justify-content: space-between;
+}
+
+.sheet-tools .close {
+  margin-left: auto;
+}
+
+.wide {
+  width: 100%;
+  margin-top: 0.5rem;
+  background: var(--text);
+  color: var(--panel);
+  font-weight: 600;
+}
+
+.stops,
+.departures {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stops li,
+.departures li {
+  border-top: 1px solid var(--primary);
+}
+
+.stops li,
+.departures button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 52px;
+  padding: 0.4rem 0;
+}
+
+.stops li > span,
+.departures button > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  text-align: left;
+}
+
+/* a bar as well as the words marks the next stop */
+.stops li.here {
+  padding-left: 0.5rem;
+  border-left: 4px solid var(--text);
+}
+
+.stops li.passed {
+  color: var(--text-2);
+}
+
+.departures button {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.when {
+  min-width: 3.2rem;
+  font: 700 1.3rem 'Barlow Semi Condensed', system-ui, sans-serif;
+}

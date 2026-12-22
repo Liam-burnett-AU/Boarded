@@ -1,8 +1,12 @@
 /** Usage: node scripts/check-live.ts <data folder>. Runs the Worker's join on the real feeds. */
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { LiveIndex, RailMap } from '../src/live/types.ts';
+import type { LiveIndex, RailMap, Reach } from '../src/live/types.ts';
 import { lineName } from '../src/live/lines.ts';
+import { reachable, scheduledStops } from '../src/map/journeys.ts';
+import { board } from '../src/timetable/board.ts';
+import { fileName, type RouteFile } from '../src/timetable/format.ts';
+import { localNow } from '../src/timetable/time.ts';
 import { trains } from '../worker/live.ts';
 
 const index = JSON.parse(await readFile(join(process.argv[2]!, 'live.json'), 'utf8')) as LiveIndex;
@@ -33,5 +37,26 @@ const summary = {
   stations: map.stations.length,
   platforms: map.platforms.length,
 };
+// the phone looks each live train up in these files to list its stops
+const read = async <T>(path: string) => JSON.parse(await readFile(join(process.argv[2]!, path), 'utf8')) as T;
+const reach = await read<Reach>('reach.json');
+let listed = 0;
+for (const v of list) {
+  const route = await read<RouteFile>(`routes/${fileName(v.routeId)}.json`);
+  if (scheduledStops(route, v.tripId, reach)) listed++;
+}
+const central = map.stations.find((s) => s[0] === 'Central')![4];
+const { date, seconds } = localNow(index.timeZone);
+const day = await board(read, central, date, seconds, 86_400);
+const ids = [...new Set(day.map((d) => d.routeId))];
+const routes = new Map(
+  await Promise.all(ids.map(async (id) => [id, await read<RouteFile>(`routes/${fileName(id)}.json`)] as const)),
+);
+const found = reachable(central, day, routes, reach);
+console.log(`::notice title=station::${JSON.stringify({
+  stopListsFound: `${listed}/${list.length}`,
+  fromCentral: { departures: day.length, stations: found.stations.size, tracks: found.lines.length },
+  reachBytes: (await readFile(join(process.argv[2]!, 'reach.json'))).length,
+})}`);
 console.log(`::notice title=live::${JSON.stringify(summary)}`);
 if (!list.length || summary.withNextStop < list.length * 0.9) process.exit(1);

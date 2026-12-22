@@ -4,9 +4,13 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { lineName } from '../live/lines';
 import { between, delayText, HIDE_AFTER, opacityForAge, type Point } from '../live/motion';
-import type { Vehicle } from '../live/types';
+import type { RailMap, Vehicle } from '../live/types';
 import { platformLabel, trainLabel } from './label';
-import { addRail, loadRail } from './rail';
+import { addRail, loadRail, showReach } from './rail';
+import { clockIn } from './clock';
+import { StationPanel, type Highlight, type Station } from './StationPanel';
+import { TripPanel } from './TripPanel';
+import type { BoardEntry } from '../timetable/board';
 import { BASE_STYLE } from './style';
 import { useTrains } from './useTrains';
 
@@ -30,8 +34,16 @@ export default function TrainMap() {
   const mapRef = useRef<MapLibre | null>(null);
   const tracks = useRef(new Map<string, Track>());
   const selectedRef = useRef<string | null>(null);
+  /** while a station is chosen, the trips that call there */
+  const servingRef = useRef<Set<string> | null>(null);
   const draw = useRef<() => void>(() => {});
+  const railRef = useRef<RailMap | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [station, setStation] = useState<Station | null>(null);
+  /** the trip whose every stop is being shown */
+  const [trip, setTrip] = useState<{ tripId: string; routeId: string } | null>(null);
+  const [highlight, setHighlight] = useState<Highlight | null>(null);
+  const [rail, setRail] = useState<RailMap | null>(null);
   const [failed, setFailed] = useState(false);
   const { data, problem } = useTrains();
 
@@ -71,8 +83,10 @@ export default function TrainMap() {
       source.setData({
         type: 'FeatureCollection',
         features: [...tracks.current.values()].flatMap((track) => {
-          const opacity = opacityForAge(track.age + (now - track.received) / 1000);
+          let opacity = opacityForAge(track.age + (now - track.received) / 1000);
           if (!opacity) return [];
+          // other trains fade, so the chosen station's routes can be seen
+          if (servingRef.current && !servingRef.current.has(track.vehicle.tripId)) opacity *= 0.15;
           const chosen = track.vehicle.id === selectedRef.current;
           return [{
             type: 'Feature' as const,
@@ -107,18 +121,34 @@ export default function TrainMap() {
       });
       draw.current();
       loadRail()
-        .then((rail) => mapRef.current === map && addRail(map, rail, 'trains'))
+        .then((loaded) => {
+          if (mapRef.current !== map) return;
+          addRail(map, loaded, 'trains');
+          railRef.current = loaded;
+          setRail(loaded);
+        })
         .catch((error: unknown) => console.warn('Train lines are unavailable', error));
     });
 
-    // 44px touch target around the finger
+    const nameOf = (id: string) => railRef.current?.stations.find((s) => s[4] === id)?.[0] ?? 'Station';
+
+    // 44px touch target around the finger; trains win over stations
     map.on('click', ({ point }) => {
-      if (!map.getLayer('trains')) return;
-      const hit = map.queryRenderedFeatures(
-        [[point.x - 22, point.y - 22], [point.x + 22, point.y + 22]],
-        { layers: ['trains'] },
-      )[0];
-      setSelected((hit?.properties.id as string | undefined) ?? null);
+      const near = (layers: string[]) =>
+        map.queryRenderedFeatures(
+          [[point.x - 22, point.y - 22], [point.x + 22, point.y + 22]],
+          { layers: layers.filter((id) => map.getLayer(id)) },
+        )[0];
+      const train = map.getLayer('trains') ? near(['trains']) : undefined;
+      const stop =
+        !train && map.getLayer('station-dots')
+          ? near(['reach-stations', 'station-dots', 'station-names', 'end-names'])
+          : undefined;
+      setTrip(null);
+      setHighlight(null);
+      setSelected((train?.properties.id as string | undefined) ?? null);
+      const id = stop?.properties.id as string | undefined;
+      setStation(id ? { id, name: (stop!.properties.name as string | undefined) ?? nameOf(id) } : null);
     });
 
     let frame = 0;
@@ -167,9 +197,55 @@ export default function TrainMap() {
     draw.current();
   }, [selected]);
 
+  useEffect(() => {
+    servingRef.current = highlight?.trips ?? null;
+    draw.current();
+    if (mapRef.current && rail) showReach(mapRef.current, rail, station?.id ?? null, highlight);
+  }, [rail, station, highlight]);
+
+  // bring every highlighted station into view, above the panel
+  const reached = (found: Highlight) => {
+    setHighlight(found);
+    const map = mapRef.current;
+    const points = rail?.stations.filter((s) => s[4] === station?.id || found.stations.has(s[4]));
+    if (!map || !points?.length) return;
+    const bounds = new LngLatBounds();
+    for (const [, lon, lat] of points) bounds.extend([lon, lat]);
+    map.fitBounds(bounds, { padding: { top: 80, bottom: 80, left: 40, right: 40 }, maxZoom: 13 });
+  };
+
+  const goTo = (target: Vehicle) =>
+    mapRef.current?.easeTo({
+      center: [target.lon, target.lat],
+      zoom: Math.max(mapRef.current.getZoom(), 13),
+    });
+
+  // a train too stale to be drawn cannot be jumped to
+  const onMap = data?.vehicles.filter((v) => data.generatedAt - v.time <= HIDE_AFTER) ?? [];
+
+  const pick = (entry: BoardEntry) => {
+    const running = onMap.find((v) => v.tripId === entry.tripId);
+    setStation(null);
+    setHighlight(null);
+    if (running) {
+      setSelected(running.id);
+      goTo(running);
+    } else {
+      setSelected(null);
+      setTrip({ tripId: entry.tripId, routeId: entry.routeId });
+    }
+  };
+
+  const close = () => {
+    setSelected(null);
+    setStation(null);
+    setTrip(null);
+    setHighlight(null);
+  };
+
   const vehicle = data?.vehicles.find((v) => v.id === selected);
   const age = data && vehicle ? data.generatedAt - vehicle.time : 0;
-  const shown = data?.vehicles.filter((v) => data.generatedAt - v.time <= HIDE_AFTER).length;
+  const shown = data && onMap.length;
   const next = vehicle?.next;
 
   return (
@@ -180,7 +256,19 @@ export default function TrainMap() {
         <span class="chip on" aria-current="true">Trains</span>
         {shown !== undefined && <span class="count">{shown} live</span>}
       </div>
-      <div class="sheet" aria-live="polite">
+      <div class={`sheet${station || trip ? ' tall' : ''}`} aria-live={station || trip ? 'off' : 'polite'}>
+        {(vehicle || station || trip) && (
+          <div class="sheet-tools">
+            {trip && vehicle && (
+              <button type="button" onClick={() => setTrip(null)}>
+                ‹ Back
+              </button>
+            )}
+            <button type="button" class="close" onClick={close}>
+              Close
+            </button>
+          </div>
+        )}
         {failed && <p class="note">This device cannot draw the map.</p>}
         {problem && (
           <p class="note">
@@ -188,7 +276,22 @@ export default function TrainMap() {
             {data && ' Positions shown may be old.'}
           </p>
         )}
-        {vehicle ? (
+        {station ? (
+          <StationPanel
+            station={station}
+            timeZone={data?.timeZone ?? 'Australia/Brisbane'}
+            vehicles={onMap}
+            onReach={reached}
+            onPick={pick}
+          />
+        ) : trip ? (
+          <TripPanel
+            {...trip}
+            vehicle={vehicle}
+            timeZone={data?.timeZone ?? 'Australia/Brisbane'}
+            updated={data?.generatedAt ?? 0}
+          />
+        ) : vehicle ? (
           <>
             <div class="sheet-head">
               <div>
@@ -197,12 +300,7 @@ export default function TrainMap() {
               </div>
               {next?.time && (
                 <strong class="clock">
-                  {new Intl.DateTimeFormat('en-AU', {
-                    timeZone: data!.timeZone,
-                    hour: 'numeric',
-                    minute: '2-digit',
-                    hourCycle: 'h23',
-                  }).format(next.time * 1000)}
+                  {clockIn(data!.timeZone, next.time)}
                 </strong>
               )}
             </div>
@@ -213,9 +311,16 @@ export default function TrainMap() {
               {delayText(next?.delay ?? null)}
               {age > 120 && `. Location is ${Math.round(age / 60)} min old`}
             </p>
+            <button type="button" class="wide" onClick={() => setTrip(vehicle)}>
+              See every stop
+            </button>
           </>
         ) : (
-          !problem && <p class="secondary">{data ? 'Tap a train to see where it is going.' : 'Loading live trains…'}</p>
+          !problem && (
+            <p class="secondary">
+              {data ? 'Tap a train or a station.' : 'Loading live trains…'}
+            </p>
+          )
         )}
       </div>
     </div>

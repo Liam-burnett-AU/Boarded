@@ -1,5 +1,5 @@
-import type { LiveIndex, VehiclesResponse } from '../src/live/types.ts';
-import { trains } from './live.ts';
+import type { LiveIndex, TripResponse, VehiclesResponse } from '../src/live/types.ts';
+import { trains, tripStops } from './live.ts';
 
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -27,17 +27,41 @@ async function feed(url: string): Promise<Uint8Array> {
   return new Uint8Array(await response.arrayBuffer());
 }
 
+const now = () => Math.floor(Date.now() / 1000);
+
+async function trip(index: LiveIndex, source: string, tripId: string): Promise<TripResponse> {
+  return { generatedAt: now(), stops: tripStops(index, tripId, await feed(`${source}/TripUpdates`)) };
+}
+
+async function vehicles(index: LiveIndex, source: string): Promise<VehiclesResponse> {
+  const [positions, updates] = await Promise.all([
+    feed(`${source}/VehiclePositions`),
+    // without delays the trains can still be shown where they are
+    feed(`${source}/TripUpdates`).catch((error: unknown) => {
+      console.warn(error);
+      return null;
+    }),
+  ]);
+  return { generatedAt: now(), timeZone: index.timeZone, vehicles: trains(index, positions, updates) };
+}
+
 export default {
   async fetch(request: Request, env: Env, ctx: Context): Promise<Response> {
     const url = new URL(request.url);
-    const match = /^\/api\/([a-z]+)\/vehicles$/.exec(url.pathname);
+    const match = /^\/api\/([a-z]+)\/(vehicles|trips\/([^/]+))$/.exec(url.pathname);
     const region = match?.[1];
     const source = region && Object.hasOwn(FEEDS, region) ? FEEDS[region] : undefined;
-    if (!source) return json({ error: 'not-found' }, 404);
-    if (url.searchParams.get('mode') !== 'train') return json({ error: 'mode-not-built' }, 400);
+    if (!match || !source) return json({ error: 'not-found' }, 404);
+    let tripId: string | undefined;
+    try {
+      tripId = match[3] && decodeURIComponent(match[3]);
+    } catch {
+      return json({ error: 'not-found' }, 404);
+    }
+    if (!tripId && url.searchParams.get('mode') !== 'train') return json({ error: 'mode-not-built' }, 400);
 
     const cache = (caches as unknown as { default: Cache }).default;
-    const key = new Request(`${url.origin}${url.pathname}?mode=train`);
+    const key = new Request(`${url.origin}${url.pathname}${tripId ? '' : '?mode=train'}`);
     const cached = await cache.match(key);
     if (cached) return cached;
 
@@ -46,19 +70,9 @@ export default {
     const index = (await stored.json()) as LiveIndex;
 
     try {
-      const [positions, updates] = await Promise.all([
-        feed(`${source}/VehiclePositions`),
-        // without delays the trains can still be shown where they are
-        feed(`${source}/TripUpdates`).catch((error: unknown) => {
-          console.warn(error);
-          return null;
-        }),
-      ]);
-      const body: VehiclesResponse = {
-        generatedAt: Math.floor(Date.now() / 1000),
-        timeZone: index.timeZone,
-        vehicles: trains(index, positions, updates),
-      };
+      const body = tripId
+        ? await trip(index, source, tripId)
+        : await vehicles(index, source);
       const response = json(body, 200, CACHE_SECONDS);
       ctx.waitUntil(cache.put(key, response.clone()));
       return response;

@@ -41,10 +41,30 @@ export interface LiveIndex {
 export interface RailMap {
   /** [lon, lat] pairs */
   lines: [number, number][][];
-  /** name, lon, lat, and 1 where a line ends */
-  stations: [string, number, number, 0 | 1][];
+  /** name, lon, lat, 1 where a line ends, and the stop ID */
+  stations: [string, number, number, 0 | 1, string][];
   /** platform number, lon, lat */
   platforms: [string, number, number][];
   /** a closed ring around each station's platforms */
   outlines: [number, number][][];
+}
+
+/** data/<region>/reach.json: what is needed to show where a station's trains go. */
+export interface Reach {
+  /** platform stop ID to station ID, station name and platform number */
+  stops: Record<string, [string, string, string]>;
+  /** "stationA>stationB" to the track between them, as [lon, lat] pairs */
+  hops: Record<string, [number, number][]>;
+}
+
+export interface LiveStop {
+  name: string;
+  platform: string;
+  time: number | null;
+  delay: number | null;
+}
+
+export interface TripResponse {
+  generatedAt: number;
+  stops: LiveStop[];
 }

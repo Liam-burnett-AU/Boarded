@@ -5,6 +5,8 @@ import { simplify } from './simplify.ts';
 type Point = [lon: number, lat: number];
 
 export interface Platform {
+  id: string;
+  /** the station's raw stop ID */
   station: string;
   name: string;
   platform: string;
@@ -97,7 +99,12 @@ function outline(platforms: Point[], reach = 30): Point[] {
   return [...ring, ring[0]!];
 }
 
-export function railMap(shapes: Point[][], platforms: Platform[], ends: Set<string>): RailMap {
+export function railMap(
+  shapes: Point[][],
+  platforms: Platform[],
+  ends: Set<string>,
+  region: string,
+): RailMap {
   const map: RailMap = { lines: mergeLines(shapes), stations: [], platforms: [], outlines: [] };
   for (const [station, list] of Map.groupBy(platforms, (p) => p.station)) {
     const middle: Point = [
@@ -105,9 +112,26 @@ export function railMap(shapes: Point[][], platforms: Platform[], ends: Set<stri
       list.reduce((sum, p) => sum + p.at[1], 0) / list.length,
     ];
     const name = list[0]!.name;
-    map.stations.push([name, ...round(middle), ends.has(station) ? 1 : 0]);
+    map.stations.push([name, ...round(middle), ends.has(station) ? 1 : 0, `${region}:${station}`]);
     map.outlines.push(outline(list.map((p) => p.at)));
     for (const p of list) if (p.platform) map.platforms.push([p.platform, ...round(p.at)]);
   }
   return map;
+}
+
+/** The piece of a route's path between each pair of its stops, in order. */
+export function cutHops(shape: Point[], stops: Point[]): Point[][] {
+  let from = 0;
+  const at = stops.map((stop) => {
+    let best = from;
+    for (let i = from; i < shape.length; i++) {
+      if (metres(shape[i]!, stop) < metres(shape[best]!, stop)) best = i;
+    }
+    return (from = best);
+  });
+  return stops.slice(1).map((stop, i) => {
+    const piece = shape.slice(at[i], at[i + 1]! + 1);
+    // no usable path: a straight line still shows the connection
+    return (piece.length > 1 ? simplify(piece, 0.0001) : [stops[i]!, stop]).map(round);
+  });
 }
