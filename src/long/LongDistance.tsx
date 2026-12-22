@@ -1,8 +1,27 @@
 /** Queensland Rail Travel trains. Typed in from the published timetable; there is no live feed. */
+import { lazy } from '../lazy';
 import { dayOffsets, formatDays } from './days';
+import { LINES } from './lines';
 import data from './timetables.json';
 
 export const SERVICES = data.services;
+
+const LongMap = lazy<{ service?: string | undefined }>(() => import('./LongMap'));
+const mapLoading = <p class="secondary">Loading the map…</p>;
+
+/** Colour bars for a service's lines, shown beside its name so the map has a key. */
+function Key({ service, named }: { service: string; named?: boolean }) {
+  return (
+    <span class="keys">
+      {LINES.filter((l) => l.service === service).map((l) => (
+        <span>
+          <span class="swatch" style={{ background: l.colour }} aria-hidden="true" />
+          {named ? l.name : null}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 const SERVICE_UPDATES = 'https://www.queenslandrailtravel.com.au/service-updates';
 
@@ -14,11 +33,13 @@ export function LongDistanceList() {
   return (
     <>
       <Note />
+      <LongMap fallback={mapLoading} />
       {SERVICES.map((s) => (
         <a class="row service" href={`#/map/long-distance/${s.id}`}>
           <span>
             <strong>{s.name}</strong>
             <span class="secondary">{s.summary}</span>
+            <Key service={s.id} named={s.id === 'tilt-train'} />
           </span>
           <span aria-hidden="true">›</span>
         </a>
@@ -33,6 +54,8 @@ export function LongDistanceService({ id }: { id: string }) {
   return (
     <>
       <Note />
+      <LongMap key={id} service={id} fallback={mapLoading} />
+      <Key service={id} named />
       {service.legs.map((leg) => (
         <section class="panel">
           <h2>

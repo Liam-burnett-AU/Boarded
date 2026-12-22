@@ -467,3 +467,15 @@ input[type='search'] {
 .stops li > span.times {
   flex: none;
 }
+
+.long-map {
+  height: 52vh;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
