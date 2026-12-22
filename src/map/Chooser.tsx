@@ -5,7 +5,7 @@ const CHOICES = [
   { name: 'Trains', detail: 'Every train on every line', href: '#/map/trains', mode: 'train' },
   { name: 'Buses', detail: 'Pick a route, or see what is near you', href: '#/map/buses', mode: 'bus' },
   { name: 'Ferries', detail: 'CityCats and island ferries', href: '#/map/ferries', mode: 'ferry' },
-  { name: 'Trams', detail: 'Gold Coast light rail' },
+  { name: 'Trams', detail: 'Gold Coast light rail', href: '#/map/trams', mode: 'tram' },
   { name: 'Long distance', detail: 'Tilt Train, Spirit of Queensland and more', href: '#/map/long-distance' },
 ];
 
@@ -23,7 +23,7 @@ export function Chooser() {
               <strong>{name}</strong>
               <span class="secondary">{detail}</span>
             </span>
-            <span class="secondary">{!href ? 'Coming later' : !mode ? 'Timetable' : data ? `${data[mode as 'train' | 'bus' | 'ferry'] ?? 0} live` : ''}</span>
+            <span class="secondary">{!href ? 'Coming later' : !mode ? 'Timetable' : data ? `${data[mode as 'train' | 'bus' | 'ferry' | 'tram'] ?? 0} live` : ''}</span>
           </>
         );
         return href ? (

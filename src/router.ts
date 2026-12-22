@@ -7,14 +7,14 @@ export const TABS = [
 ] as const;
 
 export type TabPath = (typeof TABS)[number]['path'];
-export type Path = TabPath | '/about' | '/map/trains' | '/map/buses' | '/map/ferries' | LongDistancePath;
+export type Path = TabPath | '/about' | '/map/trains' | '/map/buses' | '/map/ferries' | '/map/trams' | LongDistancePath;
 
 export type LongDistancePath = '/map/long-distance' | `/map/long-distance/${string}`;
 
 export const isLongDistance = (path: string): path is LongDistancePath =>
   /^\/map\/long-distance(\/[a-z-]+)?$/.test(path);
 
-const PATHS: readonly string[] = [...TABS.map((t) => t.path), '/about', '/map/trains', '/map/buses', '/map/ferries'];
+const PATHS: readonly string[] = [...TABS.map((t) => t.path), '/about', '/map/trains', '/map/buses', '/map/ferries', '/map/trams'];
 
 export function parseHash(hash: string): Path {
   const path = hash.replace(/^#/, '') || '/';

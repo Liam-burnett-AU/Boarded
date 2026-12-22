@@ -97,6 +97,18 @@ console.log(`::notice title=ferries::${JSON.stringify({
   routes: routeList.filter((r) => r[3] === 4).map((r) => r[1]),
   terminals: terminals.size,
 })}`);
+const trams = vehiclesOf(index, 'tram', positions);
+let tramOk = 0;
+for (const v of trams) {
+  const route = await read<RouteFile>(`routes/${fileName(v.routeId)}.json`);
+  if (scheduledStops(route, v.tripId, {})) tramOk++;
+}
+console.log(`::notice title=trams::${JSON.stringify({
+  live: trams.length,
+  tripFound: tramOk,
+  routes: routeList.filter((r) => r[3] === 0).map((r) => r[1]),
+  labels: trams.slice(0, 5).map((v) => v.label),
+})}`);
 console.log(`::notice title=station::${JSON.stringify({
   stopListsFound: `${listed}/${list.length}`,
   fromCentral: { departures: day.length, stations: found.stations.size, tracks: found.lines.length },

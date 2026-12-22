@@ -66,7 +66,8 @@ function InstallGuide() {
 const TrainMap = lazy(() => import('./map/TrainMap'));
 const BusMap = lazy(() => import('./map/BusMap'));
 const FerryMap = lazy(() => import('./map/FerryMap'));
-const LIVE_MAPS = { '/map/trains': TrainMap, '/map/buses': BusMap, '/map/ferries': FerryMap };
+const TramMap = lazy(() => import('./map/TramMap'));
+const LIVE_MAPS = { '/map/trains': TrainMap, '/map/buses': BusMap, '/map/ferries': FerryMap, '/map/trams': TramMap };
 
 const PLACEHOLDERS: Record<string, string> = {
   '/': 'Your ride prompt, usual trip and closest stops will appear here.',
@@ -106,8 +107,8 @@ export function App() {
         ? 'My trips'
         : (TABS.find((t) => t.path === path)?.label ?? 'About');
 
-  if (path === '/map/trains' || path === '/map/buses' || path === '/map/ferries') {
-    const Live = LIVE_MAPS[path];
+  if (path in LIVE_MAPS) {
+    const Live = LIVE_MAPS[path as keyof typeof LIVE_MAPS];
     return (
       <>
         <Live key={path} fallback={<p class="offline">Loading the map…</p>} />

@@ -93,7 +93,7 @@ export interface RouteMapFile {
   directions: Direction[];
 }
 
-export type Mode = 'train' | 'bus' | 'ferry';
+export type Mode = 'train' | 'bus' | 'ferry' | 'tram';
 
 /** data/<region>/busstops/<cell>.json: id, name, lon, lat, route numbers */
 export type BusStopCell = [string, string, number, number, string[]][];

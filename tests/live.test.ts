@@ -81,6 +81,9 @@ describe('live trains', () => {
     const river = { ...index, routes: { ...index.routes, '130-1': 4 } };
     expect(vehiclesOf(river, 'ferry', positions).map((v) => v.label)).toEqual(['9']);
     expect(vehiclesOf(river, 'bus', positions)).toEqual([]);
+    const coast = { ...index, routes: { ...index.routes, '130-1': 0 } };
+    expect(vehiclesOf(coast, 'tram', positions).map((v) => v.label)).toEqual(['9']);
+    expect(vehiclesOf(coast, 'ferry', positions)).toEqual([]);
   });
 
   it('rejects a cut off feed', () => {

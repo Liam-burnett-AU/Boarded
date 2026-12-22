@@ -18,13 +18,23 @@ const NEARBY_ZOOM = 12;
 const STOPS_ZOOM = 14;
 
 /**
- * Buses are too many to show at once, so they start around the user. Ferries are
- * few, so every vessel, route and terminal is shown.
+ * Buses are too many to show at once, so they start around the user. Ferries and
+ * trams are few, so every one is shown with its routes and stops.
  */
 const MODES = {
   bus: { type: 3, noun: 'Bus', plural: 'buses', stop: 'stop', colour: '#3f7fe0', nearby: true },
   ferry: { type: 4, noun: 'Ferry', plural: 'ferries', stop: 'terminal', colour: '#1f9d8f', nearby: false },
+  tram: { type: 0, noun: 'Tram', plural: 'trams', stop: 'stop', colour: '#e8a317', nearby: false },
 };
+
+/** where each map opens when it does not start around the user */
+const HOME: Record<string, { center: [number, number]; zoom: number }> = {
+  ferry: { center: [153.035, -27.467], zoom: 12.2 },
+  tram: { center: [153.41, -28.0], zoom: 11 },
+};
+
+/** ferries are known by their vessel's name, trams by a number */
+const title = (mode: keyof typeof MODES, label: string) => (mode === 'ferry' ? label : `${MODES[mode].noun} ${label}`);
 
 interface Chosen {
   id: string;
@@ -211,7 +221,7 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
 
     // the location is only used here, to move the map; it is never sent anywhere
     let gone = false;
-    if (!kind.nearby) map.jumpTo({ center: [153.035, -27.467], zoom: 12.2 });
+    if (!kind.nearby) map.jumpTo(HOME[mode]!);
     navigator.geolocation?.getCurrentPosition(
       ({ coords }) => {
         if (gone) return;
@@ -394,7 +404,7 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
         <a class="chip" href="#/map" aria-label="Back to map choices">
           ‹
         </a>
-        <span class="chip on showing">{wanted ? `Showing ${number ?? ''} only` : kind.nearby ? 'Buses near you' : 'All ferries'}</span>
+        <span class="chip on showing">{wanted ? `Showing ${number ?? ''} only` : kind.nearby ? 'Buses near you' : `All ${kind.plural}`}</span>
         <button type="button" class="chip change" onClick={() => setPicking(!picking)}>
           {wanted ? 'Change' : 'Pick a route'}
         </button>
@@ -421,7 +431,7 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
             />
             {wanted && (
               <button type="button" class="wide" onClick={() => pickRoute(null)}>
-                {kind.nearby ? 'Show buses near me instead' : 'Show all ferries'}
+                {kind.nearby ? 'Show buses near me instead' : `Show all ${kind.plural}`}
               </button>
             )}
             {!routes.length && <p class="secondary">Loading routes…</p>}
@@ -450,12 +460,12 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
               vehicle={vehicle}
               timeZone={timeZone}
               updated={data?.generatedAt ?? 0}
-              other={{ title: `${kind.noun} ${kind.nearby ? (number ?? '') : vehicle.label}`, subtitle: trip ? `Towards ${trip[4]}` : '', names }}
+              other={{ title: kind.nearby ? `Bus ${number ?? ''}` : `${kind.noun} ${vehicle.label}`, subtitle: trip ? `Towards ${trip[4]}` : '', names }}
             />
           </>
         ) : vehicle ? (
           <>
-            <h2>{kind.nearby ? `Bus ${number ?? ''}` : vehicle.label}</h2>
+            <h2>{kind.nearby ? `Bus ${number ?? ''}` : title(mode, vehicle.label)}</h2>
             <p class="secondary">
               {[
                 !kind.nearby && `Route ${number ?? ''}`,
@@ -537,7 +547,7 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
             {!data
               ? `Loading live ${kind.plural}…`
               : !kind.nearby
-                ? `${onMap.length} live. Tap a ferry or a terminal.`
+                ? `${onMap.length} live. Tap a ${mode} or a ${kind.stop}.`
                 : zoomedIn
                   ? `Tap a bus or a stop. Zoom in for more stops. ${locationNote}`
                   : 'Zoom in to see buses, or pick a route.'}
