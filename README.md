@@ -1,2 +1,75 @@
 # Boarded
-Free, open source public transport app for South East Queensland. Track live trains, buses, ferries and trams, find out which one you're on, and keep a private trip history on your phone.
+
+**Know what you're riding. Remember where you've been.**
+
+Boarded is a free, open source public transport app for South East Queensland. See live trains, buses, ferries and trams, find out which one you're on, and keep a private history of your trips.
+
+> **Status:** early development. The features below are planned and may not work yet.
+
+## Why Boarded?
+
+Some transport apps show everything at once and slow your phone down. Others only show the lines. Boarded lets you choose what you want to see, then loads only that.
+
+## Planned features
+
+* **Live map:** view trains, buses, ferries, trams or everything together
+* **Every stop:** choose a bus route to see its stops and live buses
+* **Guess my ride:** use your location to suggest which service you're on
+* **Trip details:** next stops, arrival times, platforms and train numbers
+* **My trips:** save where and when you got on and off
+* **Long distance trains:** timetables for services across Queensland
+* **Backup and restore:** move your trip history using a file you control
+
+## Privacy
+
+* No account needed
+* Saved trips stay on your phone
+* Ride matching happens on your phone, so your location is not sent to the Boarded server
+* Your trips leave your phone only if you export a backup
+
+## How it works
+
+1. A nightly job splits the public timetable into small files.
+2. A Cloudflare Worker reads the live feeds and sends the app only what it needs.
+3. The app draws the map, matches your ride and stores your trips on your phone.
+
+**Planned tech:** TypeScript, Vite, MapLibre GL, Cloudflare Workers and IndexedDB.
+
+## Install on iPhone
+
+Once the website is live:
+
+1. Open it in Safari.
+2. Tap **Share**, then **Add to Home Screen**.
+3. Open Boarded from its new icon before saving any trips.
+
+## Roadmap
+
+- [ ] Website and iPhone install
+- [ ] Timetable processing
+- [ ] Live train map
+- [ ] Buses, ferries and trams
+- [ ] Stops, search and alerts
+- [ ] Guess my ride
+- [ ] Saved trips, backup and restore
+- [ ] Long distance timetables
+- [ ] Automatic get off detection (may need a native app)
+- [ ] More of Australia
+
+See [PLAN.md](PLAN.md) for the full build plan.
+
+## Contributing
+
+Ideas, bug reports and pull requests are welcome. For a large change, please open an issue first so we can discuss it.
+
+Please do not post real trip backups or location history in issues. Use made up sample data.
+
+## Data and credits
+
+Timetable and live data comes from TransLink, Department of Transport and Main Roads, Queensland. See [TransLink open data](https://translink.com.au/about-translink/open-data) for its licence and terms.
+
+Boarded is an independent project. It is not affiliated with or endorsed by TransLink, Queensland Rail or the Queensland Government. Live information can be late or wrong, so check official sources for important trips.
+
+## Licence
+
+The code is planned for release under the MIT Licence. Add a `LICENSE` file before making this repository public. Transport data is covered by its own licence.
