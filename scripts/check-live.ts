@@ -1,13 +1,13 @@
 /** Usage: node scripts/check-live.ts <data folder>. Runs the Worker's join on the real feeds. */
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { LiveIndex, RailMap, Reach } from '../src/live/types.ts';
+import type { LiveIndex, RailMap, Reach, RouteList, RouteMapFile } from '../src/live/types.ts';
 import { lineName } from '../src/live/lines.ts';
 import { reachable, scheduledStops } from '../src/map/journeys.ts';
 import { board } from '../src/timetable/board.ts';
 import { fileName, type RouteFile } from '../src/timetable/format.ts';
 import { localNow } from '../src/timetable/time.ts';
-import { trains } from '../worker/live.ts';
+import { buses, counts, trains } from '../worker/live.ts';
 
 const index = JSON.parse(await readFile(join(process.argv[2]!, 'live.json'), 'utf8')) as LiveIndex;
 const get = async (name: string) =>
@@ -44,7 +44,7 @@ const reach = await read<Reach>('reach.json');
 let listed = 0;
 for (const v of list) {
   const route = await read<RouteFile>(`routes/${fileName(v.routeId)}.json`);
-  if (scheduledStops(route, v.tripId, reach)) listed++;
+  if (scheduledStops(route, v.tripId, reach.stops)) listed++;
 }
 const central = map.stations.find((s) => s[0] === 'Central')![4];
 const { date, seconds } = localNow(index.timeZone);
@@ -54,6 +54,25 @@ const routes = new Map(
   await Promise.all(ids.map(async (id) => [id, await read<RouteFile>(`routes/${fileName(id)}.json`)] as const)),
 );
 const found = reachable(central, day, routes, reach);
+const started2 = process.cpuUsage();
+const allBuses = buses(index, positions);
+const busMs = Math.round(process.cpuUsage(started2).user / 1000);
+const routeList = await read<RouteList>('routelist.json');
+let drawable = 0;
+for (const v of allBuses) {
+  const route = await read<RouteFile>(`routes/${fileName(v.routeId)}.json`);
+  const map = await read<RouteMapFile>(`routemap/${fileName(v.routeId)}.json`);
+  if (scheduledStops(route, v.tripId, {}) && (!v.stopId || v.stopId in map.stops)) drawable++;
+}
+console.log(`::notice title=buses::${JSON.stringify({
+  live: allBuses.length,
+  tripAndStopFound: drawable,
+  routes: routeList.filter((r) => r[3] === 3).length,
+  counts: counts(index, positions),
+  payloadBytes: JSON.stringify(allBuses).length,
+  ms: busMs,
+})}`);
+if (drawable < allBuses.length * 0.9) process.exitCode = 1;
 console.log(`::notice title=station::${JSON.stringify({
   stopListsFound: `${listed}/${list.length}`,
   fromCentral: { departures: day.length, stations: found.stations.size, tracks: found.lines.length },

@@ -18,6 +18,8 @@ export interface Vehicle {
   lon: number;
   /** when the location was reported, in seconds since 1970 */
   time: number;
+  /** the stop it is at or heading to */
+  stopId: string;
   next: NextStop | null;
 }
 
@@ -58,6 +60,8 @@ export interface Reach {
 }
 
 export interface LiveStop {
+  id: string;
+  /** empty unless it is a train stop */
   name: string;
   platform: string;
   time: number | null;
@@ -68,3 +72,27 @@ export interface TripResponse {
   generatedAt: number;
   stops: LiveStop[];
 }
+
+/** data/<region>/routelist.json: every route that is not a train. id, number, name, GTFS type */
+export type RouteList = [string, string, string, number][];
+
+export interface Direction {
+  id: number;
+  headsign: string;
+  /** stop IDs in order, for the most common way of running */
+  stops: string[];
+  path: [number, number][];
+}
+
+/** data/<region>/routemap/<id>.json: one route, ready to draw */
+export interface RouteMapFile {
+  /** stop ID to name, lon, lat, platform */
+  stops: Record<string, [string, number, number, string]>;
+  /** direction of each pattern in routes/<id>.json */
+  patternDirection: number[];
+  directions: Direction[];
+}
+
+export type Mode = 'train' | 'bus';
+
+export type Counts = Partial<Record<'train' | 'bus' | 'ferry' | 'tram', number>>;

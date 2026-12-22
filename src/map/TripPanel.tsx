@@ -5,7 +5,7 @@ import type { LiveStop, Vehicle } from '../live/types';
 import { formatClock } from '../timetable/time';
 import { clockIn } from './clock';
 import { loadLiveTrip, loadReach, loadRoute } from './data';
-import { scheduledStops, withLive, type TripStop } from './journeys';
+import { scheduledStops, withLive, type StopNames, type TripStop } from './journeys';
 
 interface Props {
   tripId: string;
@@ -15,18 +15,21 @@ interface Props {
   timeZone: string;
   /** changes with every live update, to refresh the times */
   updated: number;
+  /** for buses and ferries: how the panel is titled and where stop names come from */
+  other?: { title: string; subtitle: string; names: StopNames } | undefined;
 }
 
 /** Every stop on one trip, with live times where TransLink gives them. */
-export function TripPanel({ tripId, routeId, vehicle, timeZone, updated }: Props) {
+export function TripPanel({ tripId, routeId, vehicle, timeZone, updated, other }: Props) {
   const [stops, setStops] = useState<TripStop[] | null | 'failed'>();
   const [live, setLive] = useState<LiveStop[]>([]);
 
   useEffect(() => {
     let current = true;
     setStops(undefined);
-    Promise.all([loadRoute(routeId), loadReach()]).then(
-      ([route, reach]) => current && setStops(scheduledStops(route, tripId, reach)),
+    const names = other ? Promise.resolve(other.names) : loadReach().then((r) => r.stops);
+    Promise.all([loadRoute(routeId), names]).then(
+      ([route, found]) => current && setStops(scheduledStops(route, tripId, found)),
       () => current && setStops('failed'),
     );
     return () => {
@@ -44,26 +47,30 @@ export function TripPanel({ tripId, routeId, vehicle, timeZone, updated }: Props
     return () => request.abort();
   }, [tripId, updated]);
 
-  const next = vehicle?.next?.name;
+  const next = Array.isArray(stops)
+    ? stops.findIndex((s) =>
+        vehicle?.next ? s.name === vehicle.next.name : s.id === vehicle?.stopId,
+      )
+    : -1;
   return (
     <>
-      <h2>{vehicle ? `Train ${vehicle.label}` : lineName(routeId)}</h2>
+      <h2>{other ? other.title : vehicle ? `Train ${vehicle.label}` : lineName(routeId)}</h2>
       <p class="secondary">
-        {vehicle ? lineName(routeId) : 'Not on the map yet. Times are from the timetable.'}
+        {other ? other.subtitle : vehicle ? lineName(routeId) : 'Not on the map yet. Times are from the timetable.'}
       </p>
       {stops === undefined && <p class="secondary">Loading stops…</p>}
       {stops === 'failed' && <p class="note">The stops could not be loaded. Check your connection.</p>}
       {stops === null && <p class="note">This train is not in the timetable.</p>}
       {Array.isArray(stops) && (
         <ol class="stops">
-          {withLive(stops, live, next).map((s) => {
+          {withLive(stops, live, next).map((s, i) => {
             const late = (s.live?.delay ?? 0) >= 60;
             return (
-              <li class={s.passed ? 'passed' : s.name === next ? 'here' : ''}>
+              <li class={s.passed ? 'passed' : i === next ? 'here' : ''}>
                 <span>
                   <strong>{s.name}</strong>
                   <span class="secondary">
-                    {s.passed ? 'Passed' : s.name === next ? 'Next stop' : ''}
+                    {s.passed ? 'Passed' : i === next ? 'Next stop' : ''}
                     {(s.live?.platform || s.platform) && ` Platform ${s.live?.platform || s.platform}`}
                   </span>
                   {!s.passed && s.live?.delay != null && (

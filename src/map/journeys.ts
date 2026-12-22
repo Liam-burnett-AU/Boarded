@@ -3,6 +3,7 @@ import type { LiveStop, Reach } from '../live/types.ts';
 import type { RouteFile } from '../timetable/format.ts';
 
 export interface TripStop {
+  id: string;
   stationId: string;
   name: string;
   platform: string;
@@ -10,16 +11,19 @@ export interface TripStop {
   time: number;
 }
 
+/** Stop ID to station ID, name and platform. */
+export type StopNames = Reach['stops'];
+
 /** Every stop of one trip with its scheduled time, or null if the timetable lacks it. */
-export function scheduledStops(route: RouteFile, tripId: string, reach: Reach): TripStop[] | null {
+export function scheduledStops(route: RouteFile, tripId: string, names: StopNames): TripStop[] | null {
   const trip = route.trips.find((t) => t[0] === tripId);
   if (!trip) return null;
   const [, , profileAt, start] = trip;
   const profile = route.profiles[profileAt]!;
   return route.patterns[profile.pattern]!.stops.map((stopId, i) => {
-    const [stationId, name, platform] = reach.stops[stopId] ?? [stopId, stopId, ''];
+    const [stationId, name, platform] = names[stopId] ?? [stopId, stopId, ''];
     const offset = i === 0 ? profile.departures[i]! : (profile.arrivals ?? profile.departures)[i]!;
-    return { stationId, name, platform, time: start + offset };
+    return { id: stopId, stationId, name, platform, time: start + offset };
   });
 }
 
@@ -31,11 +35,11 @@ export interface ShownStop extends TripStop {
 }
 
 /** Adds live times, and marks the stops before the one the train is heading to. */
-export function withLive(stops: TripStop[], live: LiveStop[], nextName: string | undefined): ShownStop[] {
-  const next = nextName === undefined ? -1 : stops.findIndex((s) => s.name === nextName);
+export function withLive(stops: TripStop[], live: LiveStop[], next: number): ShownStop[] {
   let late: number | null = null;
   return stops.map((stop, i) => {
-    const found = live.find((l) => l.name === stop.name);
+    // the same stop, or for trains a different platform of the same station
+    const found = live.find((l) => l.id === stop.id) ?? live.find((l) => l.name && l.name === stop.name);
     if (found && found.delay !== null) late = found.delay;
     const passed = i < next;
     // a delay holds for the later stops until TransLink reports a different one

@@ -3,7 +3,7 @@ import { lineName } from '../src/live/lines';
 import { between, delayText, opacityForAge } from '../src/live/motion';
 import type { LiveIndex } from '../src/live/types';
 import { simplify } from '../src/timetable/simplify';
-import { trains } from '../worker/live';
+import { buses, counts, trains } from '../worker/live';
 
 // a tiny protobuf writer, to make up feeds
 function varint(value: number): number[] {
@@ -61,6 +61,7 @@ describe('live trains', () => {
         lat: -27.5,
         lon: expect.closeTo(153.1, 4),
         time: 1_800_000_000,
+        stopId: 'seq:p1',
         next: { name: 'Cannon Hill', platform: '2', time: 1_800_000_100, delay: -90 },
       },
     ]);
@@ -70,6 +71,13 @@ describe('live trains', () => {
     expect(trains(index, positions, null)[0]?.next).toEqual({
       name: 'Cannon Hill', platform: '1', time: null, delay: null,
     });
+  });
+
+  it('lists buses without delays, on one route if asked, and counts each mode', () => {
+    expect(buses(index, positions).map((v) => [v.label, v.stopId, v.next])).toEqual([['9', 'seq:p1', null]]);
+    expect(buses(index, positions, 'seq:130-1')).toHaveLength(1);
+    expect(buses(index, positions, 'seq:other')).toEqual([]);
+    expect(counts(index, positions)).toEqual({ train: 1, bus: 1 });
   });
 
   it('rejects a cut off feed', () => {

@@ -1,22 +1,24 @@
 import { useEffect, useState } from 'preact/hooks';
-import type { VehiclesResponse } from '../live/types';
+import type { Counts, VehiclesResponse } from '../live/types';
 
 export const POLL_MS = 12_000;
-
-export interface Trains {
-  data: (VehiclesResponse & { receivedAt: number }) | null;
-  /** why the newest request failed, if it did */
-  problem: string | null;
-}
 
 const PROBLEMS: Record<string, string> = {
   'no-timetable': 'Timetable data has not been published yet.',
   'feed-unavailable': 'TransLink live data is unavailable right now.',
 };
 
-/** Asks for live trains while the app is on screen. */
-export function useTrains(): Trains {
-  const [state, setState] = useState<Trains>({ data: null, problem: null });
+export interface Live<T> {
+  data: (T & { receivedAt: number }) | null;
+  /** why the newest request failed, if it did */
+  problem: string | null;
+}
+
+export type Vehicles = Live<VehiclesResponse>;
+
+/** Asks the Worker for live data while the app is on screen. */
+export function useLive<T>(query: string): Live<T> {
+  const [state, setState] = useState<Live<T> & { query: string }>({ query, data: null, problem: null });
 
   useEffect(() => {
     let timer: number | undefined;
@@ -28,17 +30,18 @@ export function useTrains(): Trains {
       window.clearTimeout(timer);
       const { signal } = request;
       try {
-        const response = await fetch('./api/seq/vehicles?mode=train', { signal });
+        const response = await fetch(`./api/seq/vehicles?${query}`, { signal });
         const body = await response.json();
-        if (!response.ok) throw new Error(PROBLEMS[body.error] ?? 'Live trains are unavailable.');
-        setState({ data: { ...body, receivedAt: Date.now() }, problem: null });
+        if (!response.ok) throw new Error(PROBLEMS[body.error] ?? 'Live positions are unavailable.');
+        setState({ query, data: { ...body, receivedAt: Date.now() }, problem: null });
       } catch (error) {
         if (signal.aborted) return;
         const known = error instanceof Error && Object.values(PROBLEMS).includes(error.message);
-        // keep the last trains on screen, but say they are old
+        // keep the last vehicles on screen, but say they are old
         setState((old) => ({
-          ...old,
-          problem: known ? (error as Error).message : 'Live trains are unavailable.',
+          query,
+          data: old.query === query ? old.data : null,
+          problem: known ? (error as Error).message : 'Live positions are unavailable.',
         }));
       }
       if (!signal.aborted) timer = window.setTimeout(poll, POLL_MS);
@@ -57,7 +60,11 @@ export function useTrains(): Trains {
       request?.abort();
       window.clearTimeout(timer);
     };
-  }, []);
+  }, [query]);
 
-  return state;
+  // never show one route's buses while another is loading
+  return state.query === query ? state : { data: null, problem: null };
 }
+
+export const useTrains = () => useLive<VehiclesResponse>('mode=train');
+export const useCounts = () => useLive<Counts>('mode=counts');

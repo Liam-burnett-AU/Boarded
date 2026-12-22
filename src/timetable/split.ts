@@ -11,7 +11,8 @@ import {
   type StopFile,
 } from './format.ts';
 import { OTHER, routeColours } from '../live/lines.ts';
-import type { LiveIndex, Reach } from '../live/types.ts';
+import type { LiveIndex, Reach, RouteList } from '../live/types.ts';
+import { routeMap } from './routemap.ts';
 import { cutHops, railMap, type Platform } from './rail.ts';
 import { parseGtfsTime } from './time.ts';
 
@@ -274,6 +275,17 @@ export async function split(options: SplitOptions) {
     }
   }
   write('reach.json', reach);
+
+  const list: RouteList = [];
+  for (const [routeId, { file }] of byRoute) {
+    if (live.routes[routeId] === RAIL) continue;
+    list.push([file.id, file.shortName, file.longName, file.type]);
+    write(
+      `routemap/${fileName(file.id)}.json`,
+      routeMap(region, file, (id) => required(trips, id, 'trip'), stops, points),
+    );
+  }
+  write('routelist.json', list.sort((a, b) => a[1].localeCompare(b[1], 'en-AU', { numeric: true })));
 
   const children = new Map<string, string[]>();
   for (const s of stops.values()) {

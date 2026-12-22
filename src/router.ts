@@ -7,9 +7,9 @@ export const TABS = [
 ] as const;
 
 export type TabPath = (typeof TABS)[number]['path'];
-export type Path = TabPath | '/about' | '/map/trains';
+export type Path = TabPath | '/about' | '/map/trains' | '/map/buses';
 
-const PATHS: readonly string[] = [...TABS.map((t) => t.path), '/about', '/map/trains'];
+const PATHS: readonly string[] = [...TABS.map((t) => t.path), '/about', '/map/trains', '/map/buses'];
 
 export function parseHash(hash: string): Path {
   const path = hash.replace(/^#/, '') || '/';
@@ -19,5 +19,5 @@ export function parseHash(hash: string): Path {
 /** Inner screens get a back button, because standalone mode has no toolbar. */
 export function parentOf(path: Path): TabPath | null {
   if (path === '/about') return '/';
-  return path === '/map/trains' ? '/map' : null;
+  return path.startsWith('/map/') ? '/map' : null;
 }

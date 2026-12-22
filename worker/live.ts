@@ -1,17 +1,55 @@
-import type { LiveIndex, LiveStop, NextStop, Vehicle } from '../src/live/types.ts';
-import { tripUpdates, vehiclePositions } from './gtfs-rt.ts';
+import type { Counts, LiveIndex, LiveStop, NextStop, Vehicle } from '../src/live/types.ts';
+import { tripUpdates, vehiclePositions, type Position } from './gtfs-rt.ts';
 
 const RAIL = 2;
+const BUS = 3;
+const MODES: Record<number, keyof Counts> = { 0: 'tram', 2: 'train', 3: 'bus', 4: 'ferry' };
+
+const located = (v: Position) => Number.isFinite(v.lat) && Number.isFinite(v.lon);
+
+function vehicle(region: string, v: Position, next: NextStop | null): Vehicle {
+  const id = (raw: string) => `${region}:${raw}`;
+  return {
+    id: id(v.id || v.tripId),
+    label: v.label || v.id,
+    routeId: id(v.routeId),
+    tripId: id(v.tripId),
+    lat: Math.round(v.lat * 1e5) / 1e5,
+    lon: Math.round(v.lon * 1e5) / 1e5,
+    time: v.time,
+    stopId: v.stopId ? id(v.stopId) : '',
+    next,
+  };
+}
+
+/**
+ * Buses, optionally on one route. No delays: reading them for a thousand trips
+ * costs too much, so the phone asks for one trip when it is wanted.
+ */
+export function buses(index: LiveIndex, positions: Uint8Array, routeId?: string): Vehicle[] {
+  return vehiclePositions(positions)
+    .filter((v) => index.routes[v.routeId] === BUS && located(v))
+    .filter((v) => !routeId || `${index.region}:${v.routeId}` === routeId)
+    .map((v) => vehicle(index.region, v, null));
+}
+
+export function counts(index: LiveIndex, positions: Uint8Array): Counts {
+  const total: Counts = {};
+  for (const v of vehiclePositions(positions)) {
+    const mode = MODES[index.routes[v.routeId] ?? -1];
+    if (mode && located(v)) total[mode] = (total[mode] ?? 0) + 1;
+  }
+  return total;
+}
 
 /** Joins the two live feeds to the timetable. */
 export function trains(index: LiveIndex, positions: Uint8Array, updates: Uint8Array | null): Vehicle[] {
   const rail = vehiclePositions(positions).filter(
-    (v) => index.routes[v.routeId] === RAIL && Number.isFinite(v.lat) && Number.isFinite(v.lon),
+    (v) => index.routes[v.routeId] === RAIL && located(v),
   );
   const delays = updates
     ? tripUpdates(updates, new Set(rail.map((v) => v.tripId)))
     : new Map<string, never>();
-  const id = (raw: string) => `${index.region}:${raw}`;
 
   return rail.map((v) => {
     const update = delays
@@ -22,24 +60,15 @@ export function trains(index: LiveIndex, positions: Uint8Array, updates: Uint8Ar
     const next: NextStop | null = stop
       ? { name: stop[0], platform: stop[1], time: update?.time ?? null, delay: update?.delay ?? null }
       : null;
-    return {
-      id: id(v.id || v.tripId),
-      label: v.label || v.id,
-      routeId: id(v.routeId),
-      tripId: id(v.tripId),
-      lat: Math.round(v.lat * 1e5) / 1e5,
-      lon: Math.round(v.lon * 1e5) / 1e5,
-      time: v.time,
-      next,
-    };
+    return vehicle(index.region, v, next);
   });
 }
 
 /** Live times for every stop one trip still reports. */
 export function tripStops(index: LiveIndex, tripId: string, updates: Uint8Array): LiveStop[] {
   const raw = tripId.slice(tripId.indexOf(':') + 1);
-  return (tripUpdates(updates, new Set([raw])).get(raw) ?? []).flatMap((u) => {
-    const stop = index.railStops[u.stopId];
-    return stop ? [{ name: stop[0], platform: stop[1], time: u.time, delay: u.delay }] : [];
+  return (tripUpdates(updates, new Set([raw])).get(raw) ?? []).map((u) => {
+    const [name = '', platform = ''] = index.railStops[u.stopId] ?? [];
+    return { id: `${index.region}:${u.stopId}`, name, platform, time: u.time, delay: u.delay };
   });
 }

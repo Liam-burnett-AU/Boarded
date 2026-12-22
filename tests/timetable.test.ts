@@ -4,6 +4,7 @@ import { reachable, scheduledStops, withLive } from '../src/map/journeys';
 import { board } from '../src/timetable/board';
 import { colourLines, mergeLines } from '../src/timetable/rail';
 import { COLOURS, routeColours } from '../src/live/lines';
+import { routeMap } from '../src/timetable/routemap';
 import { fileName, type RouteFile, type StopFile } from '../src/timetable/format';
 import { split, type Row } from '../src/timetable/split';
 import { formatClock, localNow, parseGtfsTime, runsOn, type Service } from '../src/timetable/time';
@@ -185,6 +186,11 @@ describe('split files', () => {
     expect(second!.at(-1)).toEqual([153.01, -27.51]);
   });
 
+  it('writes a route ready to draw, one path for each direction', async () => {
+    const { load } = await build();
+    expect(await load('routelist.json')).toEqual([]); // the only route is a train
+  });
+
   it('splits a through route at the city and puts shared track side by side', () => {
     const through: [number, number][] = [[153, -27.5], [153, -27.52], [153, -27.54]];
     const lines = colourLines(
@@ -210,11 +216,11 @@ describe('split files', () => {
     const { load } = await build();
     const route = await load<RouteFile>('routes/BRCL-1.json');
     const reach = await load<Reach>('reach.json');
-    expect(scheduledStops(route, 'seq:day', reach)).toEqual([
-      { stationId: 'seq:station', name: 'Test station platform 1', platform: '1', time: at('09:00:00') },
-      { stationId: 'seq:end', name: 'End', platform: '', time: at('09:09:00') },
+    expect(scheduledStops(route, 'seq:day', reach.stops)).toEqual([
+      { id: 'seq:p1', stationId: 'seq:station', name: 'Test station platform 1', platform: '1', time: at('09:00:00') },
+      { id: 'seq:end', stationId: 'seq:end', name: 'End', platform: '', time: at('09:09:00') },
     ]);
-    expect(scheduledStops(route, 'seq:unknown', reach)).toBeNull();
+    expect(scheduledStops(route, 'seq:unknown', reach.stops)).toBeNull();
 
     const leaving = [{ routeId: 'seq:BRCL-1', tripId: 'seq:day' }];
     const routes = new Map([['seq:BRCL-1', route]]);
@@ -226,15 +232,35 @@ describe('split files', () => {
   });
 
   it('marks passed stops and adds live times', () => {
-    const stops = ['A', 'B', 'C'].map((name, i) => ({ stationId: name, name, platform: '1', time: i }));
-    const live = [{ name: 'B', platform: '2', time: 100, delay: 60 }];
-    expect(withLive(stops, live, 'B').map((s) => [s.passed, s.live?.platform])).toEqual([
+    const stops = ['A', 'B', 'C'].map((name, i) => ({ id: name, stationId: name, name, platform: '1', time: i }));
+    const live = [{ id: 'other', name: 'B', platform: '2', time: 100, delay: 60 }];
+    expect(withLive(stops, live, 1).map((s) => [s.passed, s.live?.platform])).toEqual([
       [true, undefined],
       [false, '2'],
       [false, undefined],
     ]);
     // the minute of delay at B carries on to C; the passed stop keeps its timetable time
-    expect(withLive(stops, live, 'B').map((s) => s.expected)).toEqual([0, 61, 62]);
+    expect(withLive(stops, live, 1).map((s) => s.expected)).toEqual([0, 61, 62]);
+  });
+
+  it('keeps the busiest path and headsign for each direction of a bus route', () => {
+    const file: RouteFile = {
+      id: 'seq:333', shortName: '333', longName: 'Test', type: 3,
+      patterns: [{ stops: ['seq:a', 'seq:b'], shape: '' }, { stops: ['seq:b', 'seq:a'], shape: '' }],
+      profiles: [{ pattern: 0, departures: [0, 60] }, { pattern: 1, departures: [0, 60] }],
+      trips: [['seq:out', 's', 0, 0, 'City'], ['seq:back', 's', 1, 90, 'Chermside']],
+    };
+    const stops = new Map(
+      table('stop_id,stop_name,stop_lat,stop_lon', 'a,A,-27.4,153', 'b,B,-27.5,153').map((s) => [s.stop_id!, s]),
+    );
+    const map = routeMap('seq', file, (id) => ({ direction_id: id === 'back' ? '1' : '0' }), stops, new Map());
+    expect(map.patternDirection).toEqual([0, 1]);
+    expect(map.directions.map((d) => [d.id, d.headsign, d.stops])).toEqual([
+      [0, 'City', ['seq:a', 'seq:b']],
+      [1, 'Chermside', ['seq:b', 'seq:a']],
+    ]);
+    expect(map.directions[0]!.path).toEqual([[153, -27.4], [153, -27.5]]);
+    expect(map.stops['seq:a']).toEqual(['A', 153, -27.4, '']);
   });
 
   it('makes safe file names', () => {

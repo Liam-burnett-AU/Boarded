@@ -1,42 +1,31 @@
-import { LngLatBounds, Map as MapLibre, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl';
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import 'maplibre-gl/dist/maplibre-gl.css';
+import { LngLatBounds, type Map as MapLibre } from 'maplibre-gl';
+import { createMap, near } from './base';
+import { vehicleLayer, type Look } from './vehicles';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { KEY, lineName, routeColours } from '../live/lines';
-import { between, delayText, HIDE_AFTER, opacityForAge, type Point } from '../live/motion';
+import { delayText, HIDE_AFTER } from '../live/motion';
 import type { RailMap, Vehicle } from '../live/types';
-import { platformLabel, trainLabel } from './label';
 import { addRail, loadRail, showReach } from './rail';
 import { clockIn } from './clock';
 import { StationPanel, type Highlight, type Station } from './StationPanel';
 import { TripPanel } from './TripPanel';
 import type { BoardEntry } from '../timetable/board';
-import { BASE_STYLE } from './style';
-import { useTrains } from './useTrains';
-
-setWorkerUrl(workerUrl);
-
-const SLIDE_MS = 8000;
-const EMPTY = { type: 'FeatureCollection' as const, features: [] };
-
-interface Track {
-  vehicle: Vehicle;
-  from: Point;
-  to: Point;
-  started: number;
-  /** age in seconds when it arrived, by the server's clock */
-  age: number;
-  received: number;
-}
+import { useTrains } from './useLive';
 
 export default function TrainMap() {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibre | null>(null);
-  const tracks = useRef(new Map<string, Track>());
+  const layerRef = useRef<ReturnType<typeof vehicleLayer> | null>(null);
   const selectedRef = useRef<string | null>(null);
   /** while a station is chosen, the trips that call there */
   const servingRef = useRef<Set<string> | null>(null);
-  const draw = useRef<() => void>(() => {});
+  const look = useRef<Look>({
+    image: (v) =>
+      `${v.id === selectedRef.current ? 's' : 't'}:${routeColours(v.routeId).to}:${v.label}`,
+    chosen: (v) => v.id === selectedRef.current,
+    // other trains fade, so the chosen station's routes can be seen
+    strength: (v) => (servingRef.current && !servingRef.current.has(v.tripId) ? 0.15 : 1),
+  });
   const railRef = useRef<RailMap | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [station, setStation] = useState<Station | null>(null);
@@ -49,79 +38,17 @@ export default function TrainMap() {
   const { data, problem } = useTrains();
 
   useEffect(() => {
-    let map: MapLibre;
-    try {
-      map = new MapLibre({
-        container: container.current!,
-        style: BASE_STYLE,
-        bounds: new LngLatBounds([152.75, -27.75], [153.3, -27.15]),
-        attributionControl: { compact: true },
-        dragRotate: false,
-        maxZoom: 18,
-        pitchWithRotate: false,
-      });
-    } catch (error) {
-      console.error(error);
+    const map = createMap(container.current!);
+    if (!map) {
       setFailed(true);
       return;
     }
     mapRef.current = map;
-    map.touchZoomRotate.disableRotation();
-    const ratio = Math.min(3, window.devicePixelRatio || 1);
-    map.setMissingStyleImageResolver((id) => {
-      const [kind, ...label] = id.split(':');
-      if ((kind === 't' || kind === 's') && !map.hasImage(id)) {
-        const [colour, ...text] = label;
-        map.addImage(id, trainLabel(text.join(':'), colour!, kind === 's', ratio), { pixelRatio: ratio });
-      } else if (kind === 'p' && !map.hasImage(id)) {
-        map.addImage(id, platformLabel(label.join(':'), ratio), { pixelRatio: ratio });
-      }
-    });
-
-    draw.current = () => {
-      const source = map.getSource('trains') as GeoJSONSource | undefined;
-      if (!source) return;
-      const now = performance.now();
-      source.setData({
-        type: 'FeatureCollection',
-        features: [...tracks.current.values()].flatMap((track) => {
-          let opacity = opacityForAge(track.age + (now - track.received) / 1000);
-          if (!opacity) return [];
-          // other trains fade, so the chosen station's routes can be seen
-          if (servingRef.current && !servingRef.current.has(track.vehicle.tripId)) opacity *= 0.15;
-          const chosen = track.vehicle.id === selectedRef.current;
-          return [{
-            type: 'Feature' as const,
-            properties: {
-              id: track.vehicle.id,
-              image: `${chosen ? 's' : 't'}:${routeColours(track.vehicle.routeId).to}:${track.vehicle.label}`,
-              opacity,
-              order: chosen ? 1 : 0,
-            },
-            geometry: {
-              type: 'Point' as const,
-              coordinates: between(track.from, track.to, (now - track.started) / SLIDE_MS),
-            },
-          }];
-        }),
-      });
-    };
+    const layer = vehicleLayer(map, 'trains', look);
+    layerRef.current = layer;
 
     map.on('style.load', () => {
-      map.addSource('trains', { type: 'geojson', data: EMPTY });
-      map.addLayer({
-        id: 'trains',
-        type: 'symbol',
-        source: 'trains',
-        layout: {
-          'icon-image': ['get', 'image'],
-          'icon-allow-overlap': true,
-          'icon-ignore-placement': true,
-          'symbol-sort-key': ['get', 'order'],
-        },
-        paint: { 'icon-opacity': ['get', 'opacity'] },
-      });
-      draw.current();
+      layer.attach();
       loadRail()
         .then((loaded) => {
           if (mapRef.current !== map) return;
@@ -136,15 +63,10 @@ export default function TrainMap() {
 
     // 44px touch target around the finger; trains win over stations
     map.on('click', ({ point }) => {
-      const near = (layers: string[]) =>
-        map.queryRenderedFeatures(
-          [[point.x - 22, point.y - 22], [point.x + 22, point.y + 22]],
-          { layers: layers.filter((id) => map.getLayer(id)) },
-        )[0];
-      const train = map.getLayer('trains') ? near(['trains']) : undefined;
+      const train = map.getLayer('trains') ? near(map, point, ['trains']) : undefined;
       const stop =
         !train && map.getLayer('station-dots')
-          ? near(['reach-stations', 'station-dots', 'station-names', 'end-names'])
+          ? near(map, point, ['reach-stations', 'station-dots', 'station-names', 'end-names'])
           : undefined;
       setTrip(null);
       setHighlight(null);
@@ -153,55 +75,26 @@ export default function TrainMap() {
       setStation(id ? { id, name: (stop!.properties.name as string | undefined) ?? nameOf(id) } : null);
     });
 
-    let frame = 0;
-    let last = 0;
-    const tick = (now: number) => {
-      frame = requestAnimationFrame(tick);
-      if (now - last < 50) return;
-      last = now;
-      const moving = [...tracks.current.values()].some((t) => now - t.started < SLIDE_MS + 100);
-      if (moving) draw.current();
-    };
-    frame = requestAnimationFrame(tick);
-    // ageing: fade and hide even when nothing moves
-    const ageing = window.setInterval(() => draw.current(), 5000);
-
     return () => {
-      cancelAnimationFrame(frame);
-      window.clearInterval(ageing);
+      layer.destroy();
+      layerRef.current = null;
       mapRef.current = null;
       map.remove();
     };
   }, []);
 
   useEffect(() => {
-    if (!data) return;
-    const now = performance.now();
-    const next = new Map<string, Track>();
-    for (const vehicle of data.vehicles) {
-      const old = tracks.current.get(vehicle.id);
-      const to: Point = [vehicle.lon, vehicle.lat];
-      next.set(vehicle.id, {
-        vehicle,
-        from: old ? between(old.from, old.to, (now - old.started) / SLIDE_MS) : to,
-        to,
-        started: now,
-        age: data.generatedAt - vehicle.time,
-        received: now,
-      });
-    }
-    tracks.current = next;
-    draw.current();
+    layerRef.current?.set(data);
   }, [data]);
 
   useEffect(() => {
     selectedRef.current = selected;
-    draw.current();
+    layerRef.current?.draw();
   }, [selected]);
 
   useEffect(() => {
     servingRef.current = highlight?.trips ?? null;
-    draw.current();
+    layerRef.current?.draw();
     if (mapRef.current && rail) showReach(mapRef.current, rail, station?.id ?? null, highlight);
   }, [rail, station, highlight]);
 

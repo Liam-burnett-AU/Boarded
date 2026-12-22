@@ -11,6 +11,8 @@ Every ID carries its region, such as `seq:600339`. File names use the ID without
 | `live.json` | Route types and train stops, used by the Worker |
 | `rail.json` | Train lines, stations and platforms, drawn on the map |
 | `reach.json` | Station of each platform and the track between stations |
+| `routelist.json` | Every route that is not a train |
+| `routemap/<id>.json` | One bus, ferry or tram route: stops, directions and paths |
 | `search.json` | Names and positions of every stop and route |
 | `routes/<id>.json` | Stop sequences, timing profiles and trips |
 | `shapes/<id>.json` | Path of each route for the map |

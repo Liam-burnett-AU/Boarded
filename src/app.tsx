@@ -63,6 +63,7 @@ function InstallGuide() {
 
 // MapLibre is large, so it loads only when a map is opened
 const TrainMap = lazy(() => import('./map/TrainMap'));
+const BusMap = lazy(() => import('./map/BusMap'));
 
 const PLACEHOLDERS: Record<Exclude<TabPath, '/map'>, string> = {
   '/': 'Your ride prompt, usual trip and closest stops will appear here.',
@@ -91,7 +92,7 @@ export function App() {
   const { path, goBack } = useRoute();
   const online = useOnline();
   const inner = path === '/about';
-  const tabPath = path === '/map/trains' ? '/map' : path;
+  const tabPath = path.startsWith('/map') ? '/map' : path;
   const title =
     path === '/map'
       ? 'What do you want to see?'
@@ -99,10 +100,11 @@ export function App() {
         ? 'My trips'
         : (TABS.find((t) => t.path === path)?.label ?? 'About');
 
-  if (path === '/map/trains') {
+  if (path === '/map/trains' || path === '/map/buses') {
+    const Live = path === '/map/trains' ? TrainMap : BusMap;
     return (
       <>
-        <TrainMap fallback={<p class="offline">Loading the map…</p>} />
+        <Live key={path} fallback={<p class="offline">Loading the map…</p>} />
         <Tabs current={tabPath} />
       </>
     );

@@ -363,3 +363,60 @@ main {
   border-radius: 4px;
   vertical-align: middle;
 }
+
+.showing {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+}
+
+.chips button.change {
+  background: var(--text);
+  color: var(--panel);
+}
+
+.showing.chip.on {
+  background: var(--primary);
+  color: var(--text);
+}
+
+.ways {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.ways button {
+  flex: 1;
+}
+
+.ways button.on {
+  background: var(--text);
+  color: var(--panel);
+  font-weight: 600;
+}
+
+.wide.quiet {
+  background: var(--primary);
+  color: var(--text);
+}
+
+input[type='search'] {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 2px solid var(--secondary);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* a ring as well as the colour sets your own position apart */
+.me {
+  width: 18px;
+  height: 18px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #45c6ee;
+  box-shadow: 0 0 0 6px rgb(69 198 238 / 30%);
+}

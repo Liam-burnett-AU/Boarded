@@ -1,5 +1,5 @@
 import type { LiveIndex, TripResponse, VehiclesResponse } from '../src/live/types.ts';
-import { trains, tripStops } from './live.ts';
+import { buses, counts, trains, tripStops } from './live.ts';
 
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -58,10 +58,13 @@ export default {
     } catch {
       return json({ error: 'not-found' }, 404);
     }
-    if (!tripId && url.searchParams.get('mode') !== 'train') return json({ error: 'mode-not-built' }, 400);
+    const mode = url.searchParams.get('mode') ?? '';
+    if (!tripId && !['train', 'bus', 'counts'].includes(mode)) return json({ error: 'mode-not-built' }, 400);
+    const routeId = mode === 'bus' ? (url.searchParams.get('route') ?? undefined) : undefined;
+    const query = tripId ? '' : `?mode=${mode}${routeId ? `&route=${encodeURIComponent(routeId)}` : ''}`;
 
     const cache = (caches as unknown as { default: Cache }).default;
-    const key = new Request(`${url.origin}${url.pathname}${tripId ? '' : '?mode=train'}`);
+    const key = new Request(`${url.origin}${url.pathname}${query}`);
     const cached = await cache.match(key);
     if (cached) return cached;
 
@@ -72,7 +75,15 @@ export default {
     try {
       const body = tripId
         ? await trip(index, source, tripId)
-        : await vehicles(index, source);
+        : mode === 'train'
+          ? await vehicles(index, source)
+          : mode === 'counts'
+            ? counts(index, await feed(`${source}/VehiclePositions`))
+            : {
+                generatedAt: now(),
+                timeZone: index.timeZone,
+                vehicles: buses(index, await feed(`${source}/VehiclePositions`), routeId),
+              };
       const response = json(body, 200, CACHE_SECONDS);
       ctx.waitUntil(cache.put(key, response.clone()));
       return response;
