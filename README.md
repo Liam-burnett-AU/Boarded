@@ -64,7 +64,7 @@ The site is set up for Cloudflare Workers static assets (`wrangler.jsonc`). In t
 
 ## Roadmap
 
-- [ ] Website and iPhone install
+- [x] Website and iPhone install
 - [ ] Timetable processing
 - [ ] Live train map
 - [ ] Buses, ferries and trams
