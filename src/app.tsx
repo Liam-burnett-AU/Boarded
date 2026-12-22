@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
+import { lazy } from './lazy';
+import { Chooser } from './map/Chooser';
 import { currentDevice, shouldShowInstallGuide } from './platform';
-import { parentOf, parseHash, TABS, type Path } from './router';
+import { parentOf, parseHash, TABS, type Path, type TabPath } from './router';
 
 function useRoute(): { path: Path; goBack: () => void } {
   const [path, setPath] = useState(() => parseHash(location.hash));
@@ -59,9 +61,11 @@ function InstallGuide() {
   );
 }
 
-const PLACEHOLDERS: Record<Exclude<Path, '/about'>, string> = {
+// MapLibre is large, so it loads only when a map is opened
+const TrainMap = lazy(() => import('./map/TrainMap'));
+
+const PLACEHOLDERS: Record<Exclude<TabPath, '/map'>, string> = {
   '/': 'Your ride prompt, usual trip and closest stops will appear here.',
-  '/map': 'The live map of trains, buses, ferries and trams will appear here.',
   '/search': 'Search for routes, stops and stations here.',
   '/alerts': 'Service alerts will appear here, with your saved routes first.',
   '/trips': 'Your trip history, totals and backups will appear here.',
@@ -86,8 +90,23 @@ function About() {
 export function App() {
   const { path, goBack } = useRoute();
   const online = useOnline();
-  const inner = parentOf(path) !== null;
-  const title = TABS.find((t) => t.path === path)?.label ?? 'About';
+  const inner = path === '/about';
+  const tabPath = path === '/map/trains' ? '/map' : path;
+  const title =
+    path === '/map'
+      ? 'What do you want to see?'
+      : path === '/trips'
+        ? 'My trips'
+        : (TABS.find((t) => t.path === path)?.label ?? 'About');
+
+  if (path === '/map/trains') {
+    return (
+      <>
+        <TrainMap fallback={<p class="offline">Loading the map…</p>} />
+        <Tabs current={tabPath} />
+      </>
+    );
+  }
 
   return (
     <>
@@ -108,6 +127,8 @@ export function App() {
         )}
         {path === '/about' ? (
           <About />
+        ) : path === '/map' ? (
+          <Chooser />
         ) : (
           <>
             {path === '/' && <InstallGuide />}
@@ -124,15 +145,19 @@ export function App() {
         )}
       </main>
 
-      {!inner && (
-        <nav class="tabs" aria-label="Main">
-          {TABS.map((tab) => (
-            <a href={`#${tab.path}`} aria-current={tab.path === path ? 'page' : undefined}>
-              {tab.label}
-            </a>
-          ))}
-        </nav>
-      )}
+      {!inner && <Tabs current={tabPath} />}
     </>
+  );
+}
+
+function Tabs({ current }: { current: Path }) {
+  return (
+    <nav class="tabs" aria-label="Main">
+      {TABS.map((tab) => (
+        <a href={`#${tab.path}`} aria-current={tab.path === current ? 'page' : undefined}>
+          {tab.label}
+        </a>
+      ))}
+    </nav>
   );
 }

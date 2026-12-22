@@ -2,12 +2,8 @@ name: Timetable
 
 on:
   push:
-    paths:
-      - src/timetable/**
-      - scripts/split-gtfs.ts
-      - scripts/departures.ts
-      - scripts/check-departures.py
-      - .github/workflows/timetable.yml
+    paths-ignore:
+      - '**.md'
   # about 2:37 am in Brisbane; scheduled runs only happen from the default branch
   schedule:
     - cron: '37 16 * * *'
@@ -26,10 +22,16 @@ on:
 permissions:
   contents: read
 
+# never let two publishes overlap
+concurrency:
+  group: timetable-${{ github.ref }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      CAN_PUBLISH: ${{ github.ref == 'refs/heads/main' && secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -44,10 +46,12 @@ jobs:
           unzip -q "$RUNNER_TEMP/SEQ_GTFS.zip" -d "$RUNNER_TEMP/gtfs"
       - name: Split it into small files
         run: |
-          npm run --silent split -- "$RUNNER_TEMP/gtfs" "$RUNNER_TEMP/seq" | tee "$RUNNER_TEMP/summary.json"
+          npm run --silent split -- "$RUNNER_TEMP/gtfs" public/data/seq | tee "$RUNNER_TEMP/summary.json"
           echo "::notice title=split::$(cat "$RUNNER_TEMP/summary.json")"
       - name: Check against the raw timetable
-        run: python3 -I scripts/check-departures.py "$RUNNER_TEMP/gtfs" "$RUNNER_TEMP/seq"
+        run: python3 -I scripts/check-departures.py "$RUNNER_TEMP/gtfs" public/data/seq
+      - name: Check the live trains join
+        run: node scripts/check-live.ts public/data/seq
       - name: Show departures for one stop
         if: inputs.stop != ''
         env:
@@ -57,11 +61,23 @@ jobs:
         run: |
           {
             echo '```'
-            node scripts/departures.ts "$RUNNER_TEMP/seq" "$STOP" "$DATE" "$TIME"
+            node scripts/departures.ts public/data/seq "$STOP" "$DATE" "$TIME"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v6
         with:
           name: seq-timetable
-          path: ${{ runner.temp }}/seq
+          path: public/data/seq
           retention-days: 3
+      - name: Publish the site and timetable to Cloudflare
+        if: env.CAN_PUBLISH == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler deploy
+      - name: Say why nothing was published
+        if: github.ref == 'refs/heads/main' && env.CAN_PUBLISH != 'true'
+        run: echo "::warning title=not published::Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets to publish."
+      - name: Check the site builds
+        if: env.CAN_PUBLISH != 'true'
+        run: npx wrangler deploy --dry-run

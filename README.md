@@ -57,10 +57,16 @@ npm run preview  # serve the built site, including offline support
 
 ## Deploy
 
-The site is set up for Cloudflare Workers static assets (`wrangler.jsonc`). In the Cloudflare dashboard, import this repository and use:
+The `Timetable` GitHub Action builds the timetable files and publishes them with the site and Worker to Cloudflare. It runs on pushes to `main` and every night.
 
-* Build command: leave empty (`wrangler.jsonc` runs the build)
-* Deploy command: `npx wrangler deploy`
+It needs two repository secrets (**Settings → Secrets and variables → Actions**):
+
+* `CLOUDFLARE_API_TOKEN`: created from the **Edit Cloudflare Workers** template
+* `CLOUDFLARE_ACCOUNT_ID`: the account to publish to
+
+Once it publishes, disconnect Cloudflare's own Git builds. They do not include the timetable, so they would remove it.
+
+For local work, `npm run dev` serves the app and `npx wrangler dev` runs the Worker beside it. Live trains also need timetable files in `dist/data/seq`.
 
 ## Roadmap
 

@@ -42,4 +42,6 @@ export default defineConfig({
   // relative paths, so the site works at a domain root or in a sub folder
   base: './',
   plugins: [serviceWorker()],
+  worker: { format: 'es' },
+  server: { proxy: { '/api': 'http://localhost:8787' } },
 });

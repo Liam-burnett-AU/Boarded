@@ -19,6 +19,7 @@
   "dependencies": {
     "@fontsource/barlow": "^5.3.1",
     "@fontsource/barlow-semi-condensed": "^5.3.1",
+    "maplibre-gl": "^6.23.1",
     "preact": "^11.3.0"
   },
   "devDependencies": {

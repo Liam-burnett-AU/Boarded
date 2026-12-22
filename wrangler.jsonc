@@ -1,8 +1,9 @@
 {
-  // Phase 0 serves the built site only. The live data Worker arrives in Phase 2.
+  // Static files are served directly; only /api/ runs the Worker.
   "name": "boarded",
   "compatibility_date": "2026-12-01",
+  "main": "worker/index.ts",
   // runs before every deploy, so no build command is needed in the dashboard
   "build": { "command": "npm run build" },
-  "assets": { "directory": "./dist" }
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] }
 }

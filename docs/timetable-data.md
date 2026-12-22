@@ -8,6 +8,8 @@ Every ID carries its region, such as `seq:600339`. File names use the ID without
 |---|---|
 | `manifest.json` | Region, time zone, build time and feed version |
 | `services.json` | The days each service runs, plus added and removed dates |
+| `live.json` | Route types and train stops, used by the Worker |
+| `rail.json` | Train lines and end stations, drawn on the map |
 | `search.json` | Names and positions of every stop and route |
 | `routes/<id>.json` | Stop sequences, timing profiles and trips |
 | `shapes/<id>.json` | Path of each route for the map |
@@ -20,7 +22,7 @@ Times are seconds from the start of the service day, so they can pass 24 hours. 
 
 Once the workflow is on the default branch: **Actions → Timetable → Run workflow**, then enter a stop ID. The departures appear in the run summary.
 
-These are scheduled times only. Live delays arrive in Phase 2.
+These are scheduled times only. The live trains map adds delays; departure boards with delays come in Phase 4.
 
 ## Run it yourself
 
