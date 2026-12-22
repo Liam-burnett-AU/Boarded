@@ -1,0 +1,170 @@
+import { describe, expect, it } from 'vitest';
+import { board } from '../src/timetable/board';
+import { fileName, type RouteFile, type StopFile } from '../src/timetable/format';
+import { split, type Row } from '../src/timetable/split';
+import { formatClock, localNow, parseGtfsTime, runsOn, type Service } from '../src/timetable/time';
+
+// All made up. 22 December 2026 is a Tuesday.
+function table(header: string, ...lines: string[]): Row[] {
+  const keys = header.split(',');
+  return lines.map((line) => Object.fromEntries(line.split(',').map((v, i) => [keys[i]!, v])));
+}
+
+const tables: Record<string, Row[]> = {
+  calendar: table(
+    'service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date',
+    'weekday,1,1,1,1,1,0,0,20261201,20261231',
+  ),
+  calendar_dates: table(
+    'service_id,date,exception_type',
+    'weekday,20261225,2',
+    'holiday,20261225,1',
+  ),
+  stops: table(
+    'stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station,platform_code',
+    'station,Test station,-27.5,153,1,,',
+    'p1,Test station platform 1,-27.5,153,0,station,1',
+    'end,End,-27.6,153,0,,',
+  ),
+  routes: table('route_id,route_short_name,route_long_name,route_type', 'r-1,T1,Test line,2'),
+  trips: table(
+    'trip_id,route_id,service_id,trip_headsign,shape_id',
+    'day,r-1,weekday,End,s1',
+    'late,r-1,weekday,End,s1',
+    'xmas,r-1,holiday,End,s1',
+  ),
+  stop_times: table(
+    'trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_type',
+    'day,09:00:00,09:00:00,p1,1,0',
+    'day,09:09:00,09:10:00,end,2,0',
+    'late,24:05:00,24:05:00,p1,1,0',
+    'late,24:15:00,24:15:00,end,2,0',
+    'xmas,10:00:00,10:00:00,p1,1,0',
+    'xmas,10:10:00,10:10:00,end,2,0',
+  ),
+  shapes: table(
+    'shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence',
+    's1,-27.600001,153,2',
+    's1,-27.5,153,1',
+  ),
+};
+
+async function build(blockAbove?: number) {
+  const files = new Map<string, string>();
+  await split({
+    region: 'seq',
+    timeZone: 'Australia/Brisbane',
+    builtAt: 'now',
+    ...(blockAbove !== undefined && { blockAbove }),
+    read: (name) => tables[name] ?? [],
+    write: (path, content) => files.set(path, JSON.stringify(content)),
+  });
+  const load = async <T>(path: string): Promise<T> => {
+    const text = files.get(path);
+    if (!text) throw new Error(`Missing ${path}`);
+    return JSON.parse(text) as T;
+  };
+  return { files, load };
+}
+
+const at = (time: string) => parseGtfsTime(time);
+const trips = (entries: { tripId: string }[]) => entries.map((e) => e.tripId);
+
+describe('times past 24:00:00', () => {
+  it('keeps the hours beyond a day, and shows clock time', () => {
+    expect(at('24:00:00')).toBe(86400);
+    expect(at('30:58:00')).toBe(111480);
+    expect(formatClock(at('24:05:00'))).toBe('00:05');
+    expect(() => at('9:75:00')).toThrow();
+  });
+
+  it("shows yesterday's late trip after midnight", async () => {
+    const { load } = await build();
+    const [entry, ...rest] = await board(load, 'p1', '20261223', 0, 1800);
+    expect(rest).toEqual([]);
+    expect(entry).toMatchObject({ tripId: 'seq:late', serviceDate: '20261222', time: 300 });
+  });
+
+  it('shows the same trip before midnight on its own service day', async () => {
+    const { load } = await build();
+    const entries = await board(load, 'p1', '20261222', at('23:50:00'));
+    expect(entries).toMatchObject([{ serviceDate: '20261222', time: at('24:05:00') }]);
+  });
+
+  it('does not invent a late trip after a day with no service', async () => {
+    const { load } = await build();
+    expect(await board(load, 'p1', '20261227', 0, 1800)).toEqual([]); // Sunday
+  });
+});
+
+describe('calendar_dates exceptions', () => {
+  const weekday: Service = {
+    days: '1111100',
+    start: '20261201',
+    end: '20261231',
+    added: ['20261226'],
+    removed: ['20261225'],
+  };
+
+  it('removes and adds dates over the weekly pattern', () => {
+    expect(runsOn(weekday, '20261224')).toBe(true);
+    expect(runsOn(weekday, '20261225')).toBe(false);
+    expect(runsOn(weekday, '20261226')).toBe(true); // Saturday, added
+    expect(runsOn(weekday, '20261227')).toBe(false);
+    expect(runsOn(weekday, '20270104')).toBe(false); // after the end date
+  });
+
+  it('swaps in the holiday service on the board, even with no calendar row', async () => {
+    const { load } = await build();
+    expect(trips(await board(load, 'p1', '20261225', at('08:00:00'), 3 * 3600))).toEqual(['seq:xmas']);
+    expect(trips(await board(load, 'p1', '20261224', at('08:00:00'), 3 * 3600))).toEqual(['seq:day']);
+  });
+});
+
+describe('split files', () => {
+  it('prefixes every ID with the region', async () => {
+    const { load } = await build();
+    const route = await load<RouteFile>('routes/r-1.json');
+    expect(route.id).toBe('seq:r-1');
+    expect(route.patterns).toEqual([{ stops: ['seq:p1', 'seq:end'], shape: 'seq:s1' }]);
+    expect(route.trips[0]?.slice(0, 2)).toEqual(['seq:day', 'seq:weekday']);
+    expect(await load('shapes/r-1.json')).toEqual({ 'seq:s1': [[-27.5, 153], [-27.6, 153]] });
+  });
+
+  it('keeps arrival times only where they differ from departures', async () => {
+    const { load } = await build();
+    const route = await load<RouteFile>('routes/r-1.json');
+    expect(route.profiles).toHaveLength(2);
+    expect(route.profiles[0]).toEqual({ pattern: 0, departures: [0, 600], arrivals: [0, 540] });
+    expect(route.profiles[1]).toEqual({ pattern: 0, departures: [0, 600] });
+  });
+
+  it('lists no departures from a last stop, and gathers a station from its platforms', async () => {
+    const { load } = await build();
+    expect((await load<StopFile>('stops/end.json')).departures).toEqual([]);
+    const station = await board(load, 'station', '20261222', at('08:00:00'), 2 * 3600);
+    expect(station).toMatchObject([{ tripId: 'seq:day', platform: '1' }]);
+  });
+
+  it('gives the same board when a busy stop is cut into blocks', async () => {
+    const whole = await build();
+    const cut = await build(1);
+    expect((await cut.load<StopFile>('stops/p1.json')).blocks).toEqual([3, 8]);
+    for (const [date, from] of [['20261222', '08:00:00'], ['20261223', '00:00:00'], ['20261222', '23:00:00']]) {
+      expect(await board(cut.load, 'p1', date!, at(from!), 2 * 3600)).toEqual(
+        await board(whole.load, 'p1', date!, at(from!), 2 * 3600),
+      );
+    }
+  });
+
+  it('makes safe file names', () => {
+    expect(fileName('seq:place_romsta')).toBe('place_romsta');
+    expect(fileName('seq:a/b c')).toBe('a~2fb~20c');
+    expect(fileName('seq:..')).toBe('~2e~2e');
+  });
+});
+
+it('reads the date and time in the region time zone', () => {
+  const now = new Date('2026-12-22T14:30:00Z');
+  expect(localNow('Australia/Brisbane', now)).toEqual({ date: '20261223', seconds: 1800 });
+});

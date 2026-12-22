@@ -1,0 +1,67 @@
+name: Timetable
+
+on:
+  push:
+    paths:
+      - src/timetable/**
+      - scripts/split-gtfs.ts
+      - scripts/departures.ts
+      - scripts/check-departures.py
+      - .github/workflows/timetable.yml
+  # about 2:37 am in Brisbane; scheduled runs only happen from the default branch
+  schedule:
+    - cron: '37 16 * * *'
+  workflow_dispatch:
+    inputs:
+      stop:
+        description: Stop ID to show departures for
+        required: false
+      date:
+        description: Date as YYYYMMDD (blank for today)
+        required: false
+      time:
+        description: Time as HH:MM (blank for now)
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Download the timetable
+        run: |
+          curl -sSf --retry 3 -o "$RUNNER_TEMP/SEQ_GTFS.zip" https://gtfsrt.api.translink.com.au/GTFS/SEQ_GTFS.zip
+          unzip -q "$RUNNER_TEMP/SEQ_GTFS.zip" -d "$RUNNER_TEMP/gtfs"
+      - name: Split it into small files
+        run: |
+          npm run --silent split -- "$RUNNER_TEMP/gtfs" "$RUNNER_TEMP/seq" | tee "$RUNNER_TEMP/summary.json"
+          echo "::notice title=split::$(cat "$RUNNER_TEMP/summary.json")"
+      - name: Check against the raw timetable
+        run: python3 -I scripts/check-departures.py "$RUNNER_TEMP/gtfs" "$RUNNER_TEMP/seq"
+      - name: Show departures for one stop
+        if: inputs.stop != ''
+        env:
+          STOP: ${{ inputs.stop }}
+          DATE: ${{ inputs.date }}
+          TIME: ${{ inputs.time }}
+        run: |
+          {
+            echo '```'
+            node scripts/departures.ts "$RUNNER_TEMP/seq" "$STOP" "$DATE" "$TIME"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seq-timetable
+          path: ${{ runner.temp }}/seq
+          retention-days: 3
