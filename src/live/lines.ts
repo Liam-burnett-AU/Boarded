@@ -25,7 +25,7 @@ export function lineName(routeId: string): string {
   return name ? `${name} line` : 'Train';
 }
 
-/** Line colours, following TransLink's network map but brightened for a dark background. */
+/** Line colours, following TransLink's current network map (the one posted on trains). */
 export const COLOURS = {
   green: '#1fb866',
   red: '#f0384a',
@@ -39,7 +39,7 @@ const PLACE_COLOUR: Record<string, string> = {
   BD: COLOURS.yellow,
   BN: COLOURS.red,
   CA: COLOURS.green,
-  CL: COLOURS.purple,
+  CL: COLOURS.blue,
   DB: COLOURS.purple,
   FG: COLOURS.red,
   GY: COLOURS.green,
@@ -54,12 +54,12 @@ const PLACE_COLOUR: Record<string, string> = {
 
 /** For the key on the map: colour and the lines that use it. */
 export const KEY: [string, string][] = [
-  [COLOURS.green, 'Sunshine Coast, Caboolture, Ipswich and Rosewood'],
-  [COLOURS.red, 'Ferny Grove and Beenleigh'],
-  [COLOURS.purple, 'Doomben and Cleveland'],
-  [COLOURS.blue, 'Shorncliffe'],
-  [COLOURS.yellow, 'Airport and Gold Coast'],
-  [COLOURS.sky, 'Redcliffe Peninsula and Springfield'],
+  [COLOURS.green, 'T1 Ipswich, Rosewood, Caboolture and Sunshine Coast'],
+  [COLOURS.sky, 'T2 Springfield and Redcliffe Peninsula'],
+  [COLOURS.purple, 'T3 Doomben'],
+  [COLOURS.blue, 'T4 Cleveland and Shorncliffe'],
+  [COLOURS.yellow, 'T5 Gold Coast and Airport'],
+  [COLOURS.red, 'T6 Beenleigh and Ferny Grove'],
 ];
 
 export const OTHER = '#a9b9dc';

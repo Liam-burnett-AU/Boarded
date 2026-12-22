@@ -164,7 +164,7 @@ describe('split files', () => {
   it('draws each train line once, with its stations and platforms', async () => {
     const { load } = await build();
     const rail = await load<RailMap>('rail.json');
-    expect(rail.lines).toEqual([[COLOURS.purple, 0, [[153, -27.6], [153, -27.5]]]]);
+    expect(rail.lines).toEqual([[COLOURS.blue, 0, [[153, -27.6], [153, -27.5]]]]);
     expect(rail.stations).toEqual([
       ['Test station platform 1', 153, -27.5, 1, 'seq:station'],
       ['End', 153, -27.6, 1, 'seq:end'],
@@ -201,7 +201,8 @@ describe('split files', () => {
     expect(at('a')[0]![2]).toBe(-27.5);
     expect(at('b')[0]![0]).toBe(-0.5);
     expect(at('c')[0]![0]).toBe(0.5);
-    expect(routeColours('seq:SHCL-1')).toEqual({ from: COLOURS.blue, to: COLOURS.purple });
+    expect(routeColours('seq:SHCL-1')).toEqual({ from: COLOURS.blue, to: COLOURS.blue });
+    expect(routeColours('seq:BRDB-1').to).toBe(COLOURS.purple);
     expect(routeColours('seq:BRFG-1')).toEqual({ from: COLOURS.red, to: COLOURS.red });
   });
 
