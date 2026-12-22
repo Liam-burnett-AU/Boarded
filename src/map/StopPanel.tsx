@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
-import { board, type BoardEntry } from '../timetable/board';
+import { delayText } from '../live/motion';
+import { board } from '../timetable/board';
 import { formatClock, localNow } from '../timetable/time';
-import { load } from './data';
+import { load, loadUpdates } from './data';
+import { stillToCome, type Expected } from './journeys';
 
 interface Props {
   stopId: string;
@@ -15,21 +17,47 @@ interface Props {
   timeZone: string;
 }
 
-/** The next scheduled times at a bus stop. */
+/** how long after its timetabled time a bus may still be on the way */
+const LATEST = 45 * 60;
+const REFRESH_MS = 30_000;
+
+type Entry = { time: number; tripId: string; routeId: string; headsign: string } & Expected;
+
+/** The next buses at a stop, with live times where TransLink gives them. */
 export function StopPanel({ stopId, name, routeId, numbers, served, timeZone }: Props) {
-  const [times, setTimes] = useState<BoardEntry[] | 'failed'>();
+  const [times, setTimes] = useState<Entry[] | 'failed'>();
 
   useEffect(() => {
     let current = true;
+    let timer: number | undefined;
     setTimes(undefined);
-    const { date, seconds } = localNow(timeZone);
-    board(load, stopId, date, seconds, 6 * 3600).then(
-      (list) =>
-        current && setTimes(list.filter((d) => !routeId || d.routeId === routeId).slice(0, routeId ? 8 : 20)),
-      () => current && setTimes('failed'),
-    );
+
+    async function refresh() {
+      try {
+        const { date, seconds } = localNow(timeZone);
+        // far enough ahead to reach tomorrow's first bus when today's have finished
+        const list = (await board(load, stopId, date, seconds - LATEST, 30 * 3600))
+          .filter((d) => !routeId || d.routeId === routeId)
+          .slice(0, 60);
+        // without live times the timetable is still shown
+        const live = await loadUpdates(list.slice(0, 40).map((d) => d.tripId)).then(
+          (r) => r.trips,
+          (error: unknown) => (console.warn(error), {}),
+        );
+        if (!current) return;
+        const midnight = Math.floor(Date.now() / 1000) - seconds;
+        setTimes(stillToCome(list, live, stopId, seconds, midnight).slice(0, routeId ? 8 : 20));
+      } catch (error) {
+        console.warn(error);
+        if (current) setTimes('failed');
+      }
+      if (current) timer = window.setTimeout(refresh, REFRESH_MS);
+    }
+
+    void refresh();
     return () => {
       current = false;
+      window.clearTimeout(timer);
     };
   }, [stopId, routeId, timeZone]);
 
@@ -38,24 +66,29 @@ export function StopPanel({ stopId, name, routeId, numbers, served, timeZone }: 
       <h2>{name}</h2>
       <p class="secondary">
         {routeId
-          ? `Route ${numbers.get(routeId) ?? ''}. `
+          ? `Route ${numbers.get(routeId) ?? ''}`
           : served?.length
-            ? `Routes ${served.join(', ')}. `
+            ? `Routes ${served.join(', ')}`
             : ''}
-        Timetable times.
       </p>
       {times === undefined && <p class="secondary">Loading times…</p>}
       {times === 'failed' && <p class="note">Times could not be loaded. Check your connection.</p>}
-      {Array.isArray(times) && !times.length && <p class="secondary">No more in the next 6 hours.</p>}
+      {Array.isArray(times) && !times.length && (
+        <p class="secondary">Nothing in the timetable for the next day.</p>
+      )}
       {Array.isArray(times) && (
         <ol class="stops">
           {times.map((d) => (
-            <li key={d.tripId}>
+            <li key={`${d.tripId}:${d.time}`}>
               <strong class="when">{numbers.get(d.routeId)}</strong>
               <span>
                 <strong>{d.headsign}</strong>
+                <span class={d.delay !== null && d.delay >= 60 ? 'note' : 'secondary'}>
+                  {d.expected >= 86400 ? 'Tomorrow. ' : ''}
+                  {d.delay === null ? 'Timetable only' : delayText(d.delay)}
+                </span>
               </span>
-              <strong class="when">{formatClock(d.time)}</strong>
+              <strong class="when">{formatClock(d.expected)}</strong>
             </li>
           ))}
         </ol>

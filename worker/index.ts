@@ -1,4 +1,4 @@
-import type { LiveIndex, TripResponse, VehiclesResponse } from '../src/live/types.ts';
+import type { LiveIndex, TripResponse, UpdatesResponse, VehiclesResponse } from '../src/live/types.ts';
 import { buses, counts, trains, tripStops } from './live.ts';
 
 interface Env {
@@ -30,7 +30,12 @@ async function feed(url: string): Promise<Uint8Array> {
 const now = () => Math.floor(Date.now() / 1000);
 
 async function trip(index: LiveIndex, source: string, tripId: string): Promise<TripResponse> {
-  return { generatedAt: now(), stops: tripStops(index, tripId, await feed(`${source}/TripUpdates`)) };
+  const found = tripStops(index, [tripId], await feed(`${source}/TripUpdates`));
+  return { generatedAt: now(), stops: found[tripId]! };
+}
+
+async function updates(index: LiveIndex, source: string, tripIds: string[]): Promise<UpdatesResponse> {
+  return { generatedAt: now(), trips: tripStops(index, tripIds, await feed(`${source}/TripUpdates`)) };
 }
 
 async function vehicles(index: LiveIndex, source: string): Promise<VehiclesResponse> {
@@ -48,7 +53,7 @@ async function vehicles(index: LiveIndex, source: string): Promise<VehiclesRespo
 export default {
   async fetch(request: Request, env: Env, ctx: Context): Promise<Response> {
     const url = new URL(request.url);
-    const match = /^\/api\/([a-z]+)\/(vehicles|trips\/([^/]+))$/.exec(url.pathname);
+    const match = /^\/api\/([a-z]+)\/(vehicles|updates|trips\/([^/]+))$/.exec(url.pathname);
     const region = match?.[1];
     const source = region && Object.hasOwn(FEEDS, region) ? FEEDS[region] : undefined;
     if (!match || !source) return json({ error: 'not-found' }, 404);
@@ -59,9 +64,17 @@ export default {
       return json({ error: 'not-found' }, 404);
     }
     const mode = url.searchParams.get('mode') ?? '';
-    if (!tripId && !['train', 'bus', 'counts'].includes(mode)) return json({ error: 'mode-not-built' }, 400);
+    // several trips at once, for the board at one stop
+    const wanted = match[2] === 'updates' ? url.searchParams.getAll('trip').slice(0, 40) : undefined;
+    if (!tripId && !wanted && !['train', 'bus', 'counts'].includes(mode)) {
+      return json({ error: 'mode-not-built' }, 400);
+    }
     const routeId = mode === 'bus' ? (url.searchParams.get('route') ?? undefined) : undefined;
-    const query = tripId ? '' : `?mode=${mode}${routeId ? `&route=${encodeURIComponent(routeId)}` : ''}`;
+    const query = tripId
+      ? ''
+      : wanted
+        ? `?${new URLSearchParams(wanted.map((id) => ['trip', id]))}`
+        : `?mode=${mode}${routeId ? `&route=${encodeURIComponent(routeId)}` : ''}`;
 
     const cache = (caches as unknown as { default: Cache }).default;
     const key = new Request(`${url.origin}${url.pathname}${query}`);
@@ -73,7 +86,9 @@ export default {
     const index = (await stored.json()) as LiveIndex;
 
     try {
-      const body = tripId
+      const body = wanted
+        ? await updates(index, source, wanted)
+        : tripId
         ? await trip(index, source, tripId)
         : mode === 'train'
           ? await vehicles(index, source)

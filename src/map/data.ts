@@ -1,5 +1,5 @@
 /** Small timetable files, downloaded when first needed and then reused. */
-import type { Reach, TripResponse } from '../live/types';
+import type { Reach, TripResponse, UpdatesResponse } from '../live/types';
 import { fileName, type RouteFile } from '../timetable/format';
 
 const files = new Map<string, Promise<unknown>>();
@@ -23,6 +23,13 @@ export const loadReach = () => load<Reach>('reach.json');
 
 export async function loadLiveTrip(tripId: string, signal: AbortSignal): Promise<TripResponse> {
   const response = await fetch(`./api/seq/trips/${encodeURIComponent(tripId)}`, { signal });
+  if (!response.ok) throw new Error(`Live times ${response.status}`);
+  return response.json();
+}
+
+export async function loadUpdates(tripIds: string[]): Promise<UpdatesResponse> {
+  const query = new URLSearchParams(tripIds.map((id) => ['trip', id]));
+  const response = await fetch(`./api/seq/updates?${query}`);
   if (!response.ok) throw new Error(`Live times ${response.status}`);
   return response.json();
 }

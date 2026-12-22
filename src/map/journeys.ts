@@ -80,3 +80,33 @@ export function reachable(
     trips: new Set(departures.map((d) => d.tripId)),
   };
 }
+
+export interface Expected {
+  /** seconds after midnight today, allowing for any delay */
+  expected: number;
+  /** seconds late, or null when only the timetable is known */
+  delay: number | null;
+}
+
+/**
+ * Keeps the departures that have not left yet, so a late bus stays listed after
+ * its timetabled time. epochMidnight turns live times into seconds today.
+ */
+export function stillToCome<T extends { time: number; tripId: string }>(
+  departures: T[],
+  live: Record<string, LiveStop[]>,
+  stopId: string,
+  now: number,
+  epochMidnight: number,
+): (T & Expected)[] {
+  return departures
+    .map((d) => {
+      // tomorrow's run of a trip must not pick up today's live times
+      const update = d.time - now < 12 * 3600 ? live[d.tripId]?.find((u) => u.id === stopId) : undefined;
+      const delay = update?.delay ?? null;
+      const expected = update?.time ? update.time - epochMidnight : d.time + (delay ?? 0);
+      return { ...d, expected, delay };
+    })
+    .filter((d) => d.expected >= now - 60)
+    .sort((a, b) => a.expected - b.expected);
+}

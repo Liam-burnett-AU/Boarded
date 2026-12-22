@@ -64,11 +64,17 @@ export function trains(index: LiveIndex, positions: Uint8Array, updates: Uint8Ar
   });
 }
 
-/** Live times for every stop one trip still reports. */
-export function tripStops(index: LiveIndex, tripId: string, updates: Uint8Array): LiveStop[] {
-  const raw = tripId.slice(tripId.indexOf(':') + 1);
-  return (tripUpdates(updates, new Set([raw])).get(raw) ?? []).map((u) => {
-    const [name = '', platform = ''] = index.railStops[u.stopId] ?? [];
-    return { id: `${index.region}:${u.stopId}`, name, platform, time: u.time, delay: u.delay };
-  });
+/** Live times for every stop each of these trips still reports. */
+export function tripStops(index: LiveIndex, tripIds: string[], updates: Uint8Array): Record<string, LiveStop[]> {
+  const raw = tripIds.map((id) => id.slice(id.indexOf(':') + 1));
+  const found = tripUpdates(updates, new Set(raw));
+  return Object.fromEntries(
+    tripIds.map((tripId, i) => [
+      tripId,
+      (found.get(raw[i]!) ?? []).map((u) => {
+        const [name = '', platform = ''] = index.railStops[u.stopId] ?? [];
+        return { id: `${index.region}:${u.stopId}`, name, platform, time: u.time, delay: u.delay };
+      }),
+    ]),
+  );
 }

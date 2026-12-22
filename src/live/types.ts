@@ -99,3 +99,9 @@ export type Mode = 'train' | 'bus';
 export type BusStopCell = [string, string, number, number, string[]][];
 
 export type Counts = Partial<Record<'train' | 'bus' | 'ferry' | 'tram', number>>;
+
+/** Live stop times for several trips at once, keyed by trip ID. */
+export interface UpdatesResponse {
+  generatedAt: number;
+  trips: Record<string, LiveStop[]>;
+}

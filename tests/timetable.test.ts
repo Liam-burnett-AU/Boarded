@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RailMap, Reach } from '../src/live/types';
-import { reachable, scheduledStops, withLive } from '../src/map/journeys';
+import { reachable, scheduledStops, stillToCome, withLive } from '../src/map/journeys';
 import { board } from '../src/timetable/board';
 import { colourLines, mergeLines } from '../src/timetable/rail';
 import { COLOURS, routeColours } from '../src/live/lines';
@@ -268,6 +268,23 @@ describe('split files', () => {
     expect(cellOf(153.025, -27.47)).toBe('1530_-275');
     expect(cellsIn(153.0, -27.5, 153.11, -27.45)).toEqual(['1530_-275', '1531_-275']);
     expect(cellsIn(153.02, -27.48, 153.03, -27.47)).toEqual(['1530_-275']);
+  });
+
+  it('keeps a late bus listed after its timetabled time, and drops ones that left', () => {
+    const midnight = 1_000_000;
+    const list = [
+      { time: 1000, tripId: 'late' },
+      { time: 1100, tripId: 'gone' },
+      { time: 1300, tripId: 'quiet' },
+      { time: 90_000, tripId: 'late' }, // tomorrow's run of the same trip
+    ];
+    const at = (time: number, delay: number) => [{ id: 's', name: '', platform: '', time: midnight + time, delay }];
+    const shown = stillToCome(list, { late: at(1500, 500), gone: at(1100, 0) }, 's', 1200, midnight);
+    expect(shown.map((d) => [d.tripId, d.expected, d.delay])).toEqual([
+      ['quiet', 1300, null],
+      ['late', 1500, 500],
+      ['late', 90_000, null],
+    ]);
   });
 
   it('makes safe file names', () => {
