@@ -60,7 +60,7 @@ async function build(blockAbove?: number) {
   await split({
     region: 'seq',
     timeZone: 'Australia/Brisbane',
-    builtAt: 'now',
+    builtAt: '2026-12-22T00:00:00Z',
     ...(blockAbove !== undefined && { blockAbove }),
     read: (name) => tables[name] ?? [],
     write: (path, content) => files.set(path, JSON.stringify(content)),

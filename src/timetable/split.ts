@@ -15,7 +15,8 @@ import type { BusStopCell, LiveIndex, Reach, RouteList } from '../live/types.ts'
 import { routeMap } from './routemap.ts';
 import { cellOf } from './cells.ts';
 import { cutHops, railMap, type Platform } from './rail.ts';
-import { parseGtfsTime } from './time.ts';
+import { planFiles } from './planfile.ts';
+import { localNow, parseGtfsTime } from './time.ts';
 
 export type Row = Record<string, string>;
 
@@ -308,6 +309,19 @@ export async function split(options: SplitOptions) {
       routeMap(region, file, (id) => required(trips, id, 'trip'), stops, points),
     );
   }
+  const today = localNow(options.timeZone, new Date(options.builtAt)).date;
+  planFiles(
+    region,
+    [...byRoute.values()].map((b) => b.file),
+    services,
+    (id) => {
+      const s = required(stops, id, 'stop');
+      return { name: s.stop_name!, lat: Number(s.stop_lat), lon: Number(s.stop_lon) };
+    },
+    today,
+    write,
+  );
+
   write('routelist.json', list.sort((a, b) => a[1].localeCompare(b[1], 'en-AU', { numeric: true })));
 
   const children = new Map<string, string[]>();

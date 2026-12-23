@@ -1,12 +1,16 @@
 /** Usage: node scripts/check-live.ts <data folder>. Runs the Worker's join on the real feeds. */
 import { readFile } from 'node:fs/promises';
+import { gzipSync } from 'node:zlib';
+import { buildNetwork } from '../src/plan/network.ts';
+import { planner } from '../src/plan/raptor.ts';
+import type { PlanDay, PlanStops } from '../src/timetable/planfile.ts';
 import { join } from 'node:path';
 import type { BusStopCell, LiveIndex, RailMap, Reach, RouteList, RouteMapFile } from '../src/live/types.ts';
 import { lineName } from '../src/live/lines.ts';
 import { reachable, scheduledStops } from '../src/map/journeys.ts';
 import { board } from '../src/timetable/board.ts';
 import { fileName, type RouteFile } from '../src/timetable/format.ts';
-import { localNow } from '../src/timetable/time.ts';
+import { formatClock, localNow } from '../src/timetable/time.ts';
 import { counts, trains, vehiclesOf } from '../worker/live.ts';
 
 const index = JSON.parse(await readFile(join(process.argv[2]!, 'live.json'), 'utf8')) as LiveIndex;
@@ -109,6 +113,32 @@ console.log(`::notice title=trams::${JSON.stringify({
   routes: routeList.filter((r) => r[3] === 0).map((r) => r[1]),
   labels: trams.slice(0, 5).map((v) => v.label),
 })}`);
+// plan some real trips, as the phone would
+const planDate = localNow(index.timeZone).date;
+const planStops = await read<PlanStops>('plan/stops.json');
+const dayText = await readFile(join(process.argv[2]!, `plan/${planDate}.json`), 'utf8');
+let clock = process.cpuUsage();
+const network = buildNetwork(planStops, JSON.parse(dayText) as PlanDay);
+const plan = planner(network);
+const setupMs = Math.round(process.cpuUsage(clock).user / 1000);
+const spot = (name: string) => {
+  const s = network.stops.find((s) => s.name.startsWith(name))!;
+  return { name: s.name, lat: s.lat, lon: s.lon };
+};
+for (const [from, to] of [['Chermside', 'Boggo Road station'], ['Cleveland station', 'Boggo Road station'], ['Carindale', 'Boggo Road station']] as const) {
+  clock = process.cpuUsage();
+  const found = plan(spot(from), spot(to), 8 * 3600);
+  const ms = Math.round(process.cpuUsage(clock).user / 1000);
+  const text = found.map((j) => {
+    const legs = j.legs.map((l) => l.kind === 'walk'
+      ? `walk ${Math.round((l.end - l.start) / 60)}m`
+      : `${l.type === 2 ? lineName(l.routeId) : l.number} ${formatClock(l.start)} ${l.stops[0]!.name} -> ${formatClock(l.end)} ${l.stops.at(-1)!.name}`);
+    return `${formatClock(j.start)}-${formatClock(j.end)}: ${legs.join(' | ')}`;
+  });
+  console.log(`::notice title=plan::${from} (${ms} ms)%0A${text.join('%0A')}`);
+  if (!found.length) process.exitCode = 1;
+}
+console.log(`::notice title=planfile::${JSON.stringify({ bytes: dayText.length, gzip: gzipSync(dayText).length, stops: planStops.length, setupMs })}`);
 console.log(`::notice title=station::${JSON.stringify({
   stopListsFound: `${listed}/${list.length}`,
   fromCentral: { departures: day.length, stations: found.stations.size, tracks: found.lines.length },

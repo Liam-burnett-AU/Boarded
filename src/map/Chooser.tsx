@@ -23,7 +23,7 @@ export function Chooser() {
               <strong>{name}</strong>
               <span class="secondary">{detail}</span>
             </span>
-            <span class="secondary">{!href ? 'Coming later' : !mode ? 'Timetable' : data ? `${data[mode as 'train' | 'bus' | 'ferry' | 'tram'] ?? 0} live` : ''}</span>
+            <span class="secondary">{!href ? 'Coming soon' : !mode ? 'Timetable' : data ? `${data[mode as 'train' | 'bus' | 'ferry' | 'tram'] ?? 0} live` : ''}</span>
           </>
         );
         return href ? (

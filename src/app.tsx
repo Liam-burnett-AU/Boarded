@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { lazy } from './lazy';
 import { Chooser } from './map/Chooser';
+import { Planner } from './plan/Planner';
 import { currentDevice, shouldShowInstallGuide } from './platform';
 import { LongDistanceList, LongDistanceService, SERVICES } from './long/LongDistance';
 import { isLongDistance, parentOf, parseHash, TABS, type Path } from './router';
@@ -71,7 +72,6 @@ const LIVE_MAPS = { '/map/trains': TrainMap, '/map/buses': BusMap, '/map/ferries
 
 const PLACEHOLDERS: Record<string, string> = {
   '/': 'Your ride prompt, usual trip and closest stops will appear here.',
-  '/search': 'Search for routes, stops and stations here.',
   '/alerts': 'Service alerts will appear here, with your saved routes first.',
   '/trips': 'Your trip history, totals and backups will appear here.',
 };
@@ -105,7 +105,9 @@ export function App() {
       ? 'What do you want to see?'
       : path === '/trips'
         ? 'My trips'
-        : (TABS.find((t) => t.path === path)?.label ?? 'About');
+        : path === '/search'
+          ? 'Plan a trip'
+          : (TABS.find((t) => t.path === path)?.label ?? 'About');
 
   if (path in LIVE_MAPS) {
     const Live = LIVE_MAPS[path as keyof typeof LIVE_MAPS];
@@ -140,6 +142,8 @@ export function App() {
           long ? <LongDistanceService id={long} /> : <LongDistanceList />
         ) : path === '/map' ? (
           <Chooser />
+        ) : path === '/search' ? (
+          <Planner />
         ) : (
           <>
             {path === '/' && <InstallGuide />}

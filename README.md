@@ -16,6 +16,7 @@ Some transport apps show everything at once and slow your phone down. Others onl
 * **Every stop:** choose a bus route to see its stops and live buses
 * **Guess my ride:** use your location to suggest which service you're on
 * **Trip details:** next stops, arrival times, platforms and train numbers
+* **Plan a trip:** choose a start and finish, and see which services to take and where they are
 * **My trips:** save where and when you got on and off
 * **Long distance trains:** timetables for services across Queensland
 * **Backup and restore:** move your trip history using a file you control
