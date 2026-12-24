@@ -1,12 +1,13 @@
 /** From here to there. Everything is worked out on the phone. */
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { paragraphs } from '../alerts/match';
-import type { Alert, AlertsResponse, Reach } from '../live/types';
+import type { Reach } from '../live/types';
 import { load } from '../map/data';
 import { addDays, formatClock, localNow } from '../timetable/time';
 import { loadNetwork } from './data';
 import { importantFor } from './important';
-import { journeyName, keep, savedJourneys, storeJourneys, type SavedJourney } from './saved';
+import { arriveByPlanner } from './arrive';
+import { followRoutes, journeyName, keep, RUN, savedJourneys, storeJourneys, type SavedJourney } from './saved';
+import { savedWarnings, useAlerts, Warnings } from './Warnings';
 import { JourneyView } from './JourneyView';
 import { myLocation, PlacePicker, savedPlace } from './PlacePicker';
 import { planner, type Journey, type Network, type Place, type Stop } from './raptor';
@@ -28,12 +29,15 @@ const kept: { from: Place | null; to: Place | null; result: Result | null; chose
   result: null,
   chosen: null,
 };
-let cached: { date: string; network: Network; plan: ReturnType<typeof planner> } | undefined;
+let cached:
+  | { date: string; network: Network; plan: ReturnType<typeof planner>; arrive?: ReturnType<typeof arriveByPlanner> }
+  | undefined;
 
 export function Planner() {
   const [from, setFrom] = useState(kept.from);
   const [to, setTo] = useState(kept.to);
   const [when, setWhen] = useState('');
+  const [arriving, setArriving] = useState(false);
   const [result, setResult] = useState(kept.result);
   const [chosen, setChosen] = useState(kept.chosen);
   const [busy, setBusy] = useState(false);
@@ -43,17 +47,12 @@ export function Planner() {
   const home = useMemo(() => savedPlace('Home'), [from, to]);
 
   const [saved, setSaved] = useState(savedJourneys);
-  const [alerts, setAlerts] = useState<Alert[] | 'failed'>();
   const [stations, setStations] = useState<Reach['stops']>({});
+  const alerts = useAlerts(Boolean(result) || saved.length > 0, result);
 
   useEffect(() => {
     if (!result) return;
     let current = true;
-    // every alert is fetched and sifted here, so the journey is never sent
-    fetch('./api/seq/alerts')
-      .then((r) => (r.ok ? (r.json() as Promise<AlertsResponse>) : Promise.reject(new Error(`Alerts ${r.status}`))))
-      .then((r) => current && setAlerts(r.alerts))
-      .catch(() => current && setAlerts('failed'));
     load<Reach>('reach.json').then((r) => current && setStations(r.stops), () => {});
     return () => {
       current = false;
@@ -65,8 +64,9 @@ export function Planner() {
     storeJourneys(list);
   };
 
-  async function search(wantedFrom: Place | null = from, wantedTo: Place | null = to) {
+  async function search(wantedFrom: Place | null = from, wantedTo: Place | null = to, byArrival = arriving) {
     setProblem('');
+    if (byArrival && !when) return setProblem('Choose the time you want to get there.');
     let start = wantedFrom;
     if (!start) {
       try {
@@ -89,7 +89,13 @@ export function Planner() {
       }
       // let the button show "Searching" before the work starts
       await new Promise((done) => setTimeout(done, 20));
-      const journeys = cached.plan(start, wantedTo, seconds);
+      let journeys: Journey[];
+      if (byArrival) {
+        cached.arrive ??= arriveByPlanner(cached.network);
+        journeys = cached.arrive(start, wantedTo, seconds);
+        // no use suggesting one you would have had to leave for already
+        if (date === today.date) journeys = journeys.filter((j) => j.start >= today.seconds);
+      } else journeys = cached.plan(start, wantedTo, seconds);
       const { network } = cached;
       setResult({ journeys, stops: new Map(network.stops.map((s) => [s.id, s])), network, date });
       setChosen(journeys.length ? 0 : null);
@@ -112,8 +118,16 @@ export function Planner() {
     setTo(j.to);
     setResult(null);
     setChosen(null);
-    void search(j.from, j.to);
+    void search(j.from, j.to, false);
   };
+
+  // "Plan again" on the Trips page lands here
+  useEffect(() => {
+    const wanted = sessionStorage.getItem(RUN);
+    sessionStorage.removeItem(RUN);
+    const found = saved.find((j) => journeyName(j) === wanted);
+    if (found) run(found);
+  }, []);
 
   const now = localNow(ZONE);
   const journey = chosen !== null ? result?.journeys[chosen] : undefined;
@@ -126,8 +140,8 @@ export function Planner() {
   const midnight = result
     ? Date.parse(`${result.date.slice(0, 4)}-${result.date.slice(4, 6)}-${result.date.slice(6)}T00:00:00+10:00`) / 1000
     : 0;
-  const warnings = (j: Journey) =>
-    Array.isArray(alerts) ? importantFor(alerts, j, midnight, (id) => stations[id]?.[0]) : [];
+  const stationOf = (id: string) => stations[id]?.[0];
+  const warnings = (j: Journey) => (Array.isArray(alerts) ? importantFor(alerts, j, midnight, stationOf) : []);
   const current = from && to ? keep(from, to) : null;
   const isSaved = current !== null && saved.some((j) => journeyName(j) === journeyName(current));
 
@@ -137,7 +151,8 @@ export function Planner() {
         <section class="saved" aria-label="Saved journeys">
           <p class="secondary">Saved journeys</p>
           {saved.map((j) => (
-            <div class="saved-row" key={journeyName(j)}>
+            <div class="saved-item" key={journeyName(j)}>
+            <div class="saved-row">
               <button type="button" class="place" disabled={busy} onClick={() => run(j)}>
                 <strong>{journeyName(j)}</strong>
               </button>
@@ -148,6 +163,8 @@ export function Planner() {
               >
                 ✕
               </button>
+            </div>
+            <Warnings alerts={savedWarnings(alerts, j)} />
             </div>
           ))}
         </section>
@@ -171,8 +188,16 @@ export function Planner() {
           </button>
         )}
       </div>
+      <div class="ways" role="group" aria-label="Time">
+        <button type="button" class={arriving ? '' : 'on'} aria-pressed={!arriving} onClick={() => setArriving(false)}>
+          Leave at
+        </button>
+        <button type="button" class={arriving ? 'on' : ''} aria-pressed={arriving} onClick={() => setArriving(true)}>
+          Arrive by
+        </button>
+      </div>
       <label class="secondary" for="leave-at">
-        Leave at (blank means now)
+        {arriving ? 'When you need to get there' : 'Leave at (blank means now)'}
       </label>
       <input
         id="leave-at"
@@ -208,9 +233,20 @@ export function Planner() {
         </button>
       ))}
       {result && result.journeys.length > 0 && current && (
-        <button type="button" disabled={isSaved} onClick={() => remember([...saved, current])}>
+        <button
+          type="button"
+          disabled={isSaved}
+          onClick={() => {
+            const kept = keep(from!, to!, journey, stationOf);
+            remember([...saved, kept]);
+            followRoutes(kept);
+          }}
+        >
           {isSaved ? 'Journey saved' : 'Save this journey for later'}
         </button>
+      )}
+      {isSaved && (
+        <p class="secondary">Its routes are in My routes on Alerts, and it is listed under Trips as planned.</p>
       )}
       {journey && (
         <section class="important" aria-live="polite">
@@ -218,22 +254,7 @@ export function Planner() {
           {Array.isArray(alerts) && !warnings(journey).length && (
             <p class="secondary">No closures or major changes for this trip.</p>
           )}
-          {warnings(journey).map((a) => (
-            <article class="panel alert warning" key={a.id}>
-              <h2>⚠ {a.title}</h2>
-              <details>
-                <summary>Details</summary>
-                <p>{paragraphs(a.text)}</p>
-                {a.url && (
-                  <p>
-                    <a href={a.url} target="_blank" rel="noopener">
-                      Read on TransLink
-                    </a>
-                  </p>
-                )}
-              </details>
-            </article>
-          ))}
+          <Warnings alerts={warnings(journey)} />
         </section>
       )}
       {journey && result && (

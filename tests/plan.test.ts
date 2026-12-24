@@ -3,6 +3,7 @@ import { whereText } from '../src/plan/JourneyView';
 import { pickRunning } from '../src/plan/live';
 import { optionsFor } from '../src/plan/options';
 import { joinHops } from '../src/plan/path';
+import { arriveByPlanner } from '../src/plan/arrive';
 import { planner, type Leg, type Network, type Pattern } from '../src/plan/raptor';
 import { planFiles, type PlanDay, type PlanStops } from '../src/timetable/planfile';
 
@@ -138,5 +139,30 @@ describe('day files', () => {
       ['wednesdayEarly', 88200],
     ]);
     expect(files.get('plan/stops.json') as PlanStops).toEqual([['seq:a', 'A', -27, 153], ['seq:b', 'B', -27, 153]]);
+  });
+});
+
+describe('arrive by', () => {
+  const names = (legs: Leg[]) => legs.map((l) => (l.kind === 'ride' ? l.number : l.kind));
+
+  it('finds the latest way there in time, the right way round', () => {
+    const [best] = arriveByPlanner(network)(at(1), at(4), 2200);
+    expect(names(best!.legs)).toEqual(['walk', '333', 'T', 'walk']);
+    const [bus, train] = [best!.legs[1], best!.legs[2]] as Extract<Leg, { kind: 'ride' }>[];
+    // the 1400 train is the last to arrive by 2200, and the 1000 bus makes it
+    expect([bus!.start, bus!.end, train!.start, train!.end]).toEqual([1000, 1300, 1400, 2000]);
+    expect(train!.stops.map((s) => [s.id, s.time])).toEqual([['b', 1400], ['c', 1700], ['d', 2000]]);
+    expect([train!.boardAt, train!.calls, train!.towards]).toEqual([0, ['b', 'c', 'd'], 'd']);
+    expect(best!.end).toBeLessThanOrEqual(2200);
+    expect(best!.start).toBeLessThan(1000);
+  });
+
+  it('keeps the boarding position when joining a service part way', () => {
+    const [ride] = arriveByPlanner(network)(at(3), at(4), 3100).flatMap((j) => j.legs.filter((l) => l.kind === 'ride'));
+    expect([ride!.kind === 'ride' && ride.boardAt, ride!.kind === 'ride' && ride.stops.length]).toEqual([1, 2]);
+  });
+
+  it('has nothing when you would need to arrive before the first service', () => {
+    expect(arriveByPlanner(network)(at(1), at(4), 500)).toEqual([]);
   });
 });

@@ -3,6 +3,7 @@ import { addDays, localNow } from '../timetable/time';
 import {
   MODE_NAMES, monthStats, newestFirst, readBackup, toBackup, toCsv, tripSeconds, type Trip,
 } from './model';
+import { Planned } from './Planned';
 import { restore, tripStore } from './store';
 
 const ZONE = 'Australia/Brisbane';
@@ -132,6 +133,7 @@ export function MyTrips() {
           <strong>{stats.mostUsed || '—'}</strong>
         </div>
       </section>
+      <Planned onTaken={refresh} />
       <a class="row" href="#/trips/add">
         Add a trip yourself <span aria-hidden="true">›</span>
       </a>

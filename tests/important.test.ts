@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Alert } from '../src/live/types';
 import { importantFor } from '../src/plan/important';
 import type { Journey, Leg } from '../src/plan/raptor';
-import { journeyName, keep } from '../src/plan/saved';
+import { journeyName, keep, withRoutes } from '../src/plan/saved';
 
 const stop = (id: string) => ({ id: `seq:${id}`, name: id, lat: -27, lon: 153, time: 0 });
 const ride = (routeId: string, type: number, from: string, to: string) =>
@@ -54,5 +54,12 @@ describe('saved journeys', () => {
     const saved = keep({ name: 'My location', lat: -27, lon: 153 }, to);
     expect(saved.from).toBeNull();
     expect(journeyName(saved)).toBe('My location to Boggo Road station');
+  });
+
+  it('keeps the rides chosen and adds their routes to My routes once', () => {
+    const to = { name: 'Boggo Road station', lat: -27.5, lon: 153 };
+    const saved = keep({ name: 'Home', lat: -27, lon: 153 }, to, journey, () => 'seq:station');
+    expect(saved.legs?.map((l) => [l.from.id, l.from.station])).toEqual([['seq:home', 'seq:station'], ['seq:p4', 'seq:station']]);
+    expect(withRoutes(['333'], saved)).toEqual(['333', 'Beenleigh']);
   });
 });

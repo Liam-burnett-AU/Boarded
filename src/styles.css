@@ -756,3 +756,13 @@ input[type='time'] {
 .important p {
   margin: 0;
 }
+
+.saved-item,
+.planned {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.choices a.chip {
+  border: 1px solid var(--secondary);
+}
