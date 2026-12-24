@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lineName } from '../src/live/lines';
+import { continuesTo, lineName } from '../src/live/lines';
 import { between, delayText, opacityForAge } from '../src/live/motion';
 import type { LiveIndex } from '../src/live/types';
 import { simplify } from '../src/timetable/simplify';
@@ -84,6 +84,21 @@ describe('live trains', () => {
     const coast = { ...index, routes: { ...index.routes, '130-1': 0 } };
     expect(vehiclesOf(coast, 'tram', positions).map((v) => v.label)).toEqual(['9']);
     expect(vehiclesOf(coast, 'ferry', positions)).toEqual([]);
+  });
+
+  it('knows when a train has yet to reach the city', () => {
+    const city = { ...index, railStops: { ...index.railStops, c: ['Central', '1'] as [string, string] } };
+    const updates = (sequence: number) =>
+      bytes(msg(2, str(1, 'a'), msg(3, msg(1, str(1, 't1')), msg(2, int(1, sequence), str(4, 'c')))));
+    // the train is heading to stop number 4
+    expect(trains(city, positions, updates(9))[0]?.beforeCity).toBe(true);
+    expect(trains(city, positions, updates(2))[0]?.beforeCity).toBeUndefined();
+    expect(lineName('seq:CLDB-5', true)).toBe('Cleveland line');
+    expect(lineName('seq:CLDB-5')).toBe('Doomben line');
+    expect(continuesTo('seq:CLDB-5', true)).toBe('Doomben');
+    expect(continuesTo('seq:CLDB-5', false)).toBeNull();
+    expect(continuesTo('seq:BRCL-5', true)).toBeNull();
+    expect(lineName('seq:BRCL-5', true)).toBe('Cleveland line');
   });
 
   it('rejects a cut off feed', () => {

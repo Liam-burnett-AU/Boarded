@@ -56,7 +56,11 @@ export function TripPanel({ tripId, routeId, vehicle, timeZone, updated, other }
     <>
       <h2>{other ? other.title : vehicle ? `Train ${vehicle.label}` : lineName(routeId)}</h2>
       <p class="secondary">
-        {other ? other.subtitle : vehicle ? lineName(routeId) : 'Not on the map yet. Times are from the timetable.'}
+        {other
+          ? other.subtitle
+          : vehicle
+            ? lineName(routeId, vehicle.beforeCity)
+            : 'Not on the map yet. Times are from the timetable.'}
       </p>
       {stops === undefined && <p class="secondary">Loading stops…</p>}
       {stops === 'failed' && <p class="note">The stops could not be loaded. Check your connection.</p>}

@@ -19,10 +19,23 @@ const LINES: Record<string, string> = {
   VL: 'Gold Coast',
 };
 
-export function lineName(routeId: string): string {
+/**
+ * A through train is on one line until the city and another after it, so it is
+ * named after the line it is on now.
+ */
+export function lineName(routeId: string, beforeCity = false): string {
   const match = /^(?:[a-z]+:)?([A-Z]{2})([A-Z]{2})-/.exec(routeId);
-  const name = match && (LINES[match[2]!] ?? LINES[match[1]!]);
+  if (!match) return 'Train';
+  const [from, to] = [LINES[match[1]!], LINES[match[2]!]];
+  const name = beforeCity ? (from ?? to) : (to ?? from);
   return name ? `${name} line` : 'Train';
+}
+
+/** The line a through train moves on to after the city, or null. */
+export function continuesTo(routeId: string, beforeCity: boolean): string | null {
+  const now = lineName(routeId, true);
+  const later = lineName(routeId, false);
+  return beforeCity && now !== later ? later.replace(/ line$/, '') : null;
 }
 
 /** Line colours, following TransLink's current network map (the one posted on trains). */

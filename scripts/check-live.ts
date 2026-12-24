@@ -6,7 +6,7 @@ import { planner } from '../src/plan/raptor.ts';
 import type { PlanDay, PlanStops } from '../src/timetable/planfile.ts';
 import { join } from 'node:path';
 import type { BusStopCell, LiveIndex, RailMap, Reach, RouteList, RouteMapFile } from '../src/live/types.ts';
-import { lineName } from '../src/live/lines.ts';
+import { continuesTo, lineName } from '../src/live/lines.ts';
 import { reachable, scheduledStops } from '../src/map/journeys.ts';
 import { board } from '../src/timetable/board.ts';
 import { fileName, type RouteFile } from '../src/timetable/format.ts';
@@ -139,6 +139,12 @@ for (const [from, to] of [['Chermside', 'Boggo Road station'], ['Cleveland stati
   if (!found.length) process.exitCode = 1;
 }
 console.log(`::notice title=planfile::${JSON.stringify({ bytes: dayText.length, gzip: gzipSync(dayText).length, stops: planStops.length, setupMs })}`);
+const through = list.filter((v) => continuesTo(v.routeId, true));
+console.log(`::notice title=through::${JSON.stringify({
+  trains: through.length,
+  onTheWayIn: through.filter((v) => v.beforeCity).length,
+  examples: through.slice(0, 6).map((v) => `${v.label}: ${lineName(v.routeId, v.beforeCity)}${v.beforeCity ? `, then ${continuesTo(v.routeId, true)}` : ''} (next ${v.next?.name})`),
+})}`);
 console.log(`::notice title=station::${JSON.stringify({
   stopListsFound: `${listed}/${list.length}`,
   fromCentral: { departures: day.length, stations: found.stations.size, tracks: found.lines.length },

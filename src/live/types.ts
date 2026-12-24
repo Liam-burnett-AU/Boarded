@@ -21,6 +21,8 @@ export interface Vehicle {
   /** the stop it is at or heading to */
   stopId: string;
   next: NextStop | null;
+  /** trains only: still on the way in to Central, which matters for through services */
+  beforeCity?: boolean;
 }
 
 export interface VehiclesResponse {

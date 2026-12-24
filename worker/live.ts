@@ -62,15 +62,21 @@ export function trains(index: LiveIndex, positions: Uint8Array, updates: Uint8Ar
     : new Map<string, never>();
 
   return rail.map((v) => {
-    const update = delays
-      .get(v.tripId)
-      ?.find((u) => (v.stopSequence ? u.sequence === v.stopSequence : u.stopId === v.stopId));
+    const stopsAhead = delays.get(v.tripId);
+    const update = stopsAhead?.find((u) =>
+      v.stopSequence ? u.sequence === v.stopSequence : u.stopId === v.stopId,
+    );
+    // still to reach Central, going by the stop numbers in the trip
+    const beforeCity = Boolean(
+      v.stopSequence &&
+        stopsAhead?.some((u) => u.sequence >= v.stopSequence && index.railStops[u.stopId]?.[0] === 'Central'),
+    );
     // platforms can change, so the live stop wins over the one in the position
     const stop = index.railStops[update?.stopId || v.stopId] ?? index.railStops[v.stopId];
     const next: NextStop | null = stop
       ? { name: stop[0], platform: stop[1], time: update?.time ?? null, delay: update?.delay ?? null }
       : null;
-    return vehicle(index.region, v, next);
+    return { ...vehicle(index.region, v, next), ...(beforeCity && { beforeCity }) };
   });
 }
 

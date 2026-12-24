@@ -2,7 +2,7 @@ import { LngLatBounds, type Map as MapLibre } from 'maplibre-gl';
 import { createMap, near } from './base';
 import { vehicleLayer, type Look } from './vehicles';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { KEY, lineName, routeColours } from '../live/lines';
+import { continuesTo, KEY, lineName, routeColours } from '../live/lines';
 import { delayText, HIDE_AFTER } from '../live/motion';
 import type { RailMap, Vehicle } from '../live/types';
 import { addRail, loadRail, showReach } from './rail';
@@ -11,6 +11,8 @@ import { StationPanel, type Highlight, type Station } from './StationPanel';
 import { TripPanel } from './TripPanel';
 import type { BoardEntry } from '../timetable/board';
 import { useTrains } from './useLive';
+
+const colourOf = (v: Vehicle) => routeColours(v.routeId)[v.beforeCity ? 'from' : 'to'];
 
 export default function TrainMap() {
   const container = useRef<HTMLDivElement>(null);
@@ -21,7 +23,7 @@ export default function TrainMap() {
   const servingRef = useRef<Set<string> | null>(null);
   const look = useRef<Look>({
     image: (v) =>
-      `${v.id === selectedRef.current ? 's' : 't'}:${routeColours(v.routeId).to}:${v.label}`,
+      `${v.id === selectedRef.current ? 's' : 't'}:${colourOf(v)}:${v.label}`,
     chosen: (v) => v.id === selectedRef.current,
     // other trains fade, so the chosen station's routes can be seen
     strength: (v) => (servingRef.current && !servingRef.current.has(v.tripId) ? 0.15 : 1),
@@ -205,8 +207,10 @@ export default function TrainMap() {
               <div>
                 <h2>Train {vehicle.label}</h2>
                 <p class="secondary">
-                  <span class="swatch" style={{ background: routeColours(vehicle.routeId).to }} aria-hidden="true" />
-                  {lineName(vehicle.routeId)}
+                  <span class="swatch" style={{ background: colourOf(vehicle) }} aria-hidden="true" />
+                  {lineName(vehicle.routeId, vehicle.beforeCity)}
+                  {continuesTo(vehicle.routeId, Boolean(vehicle.beforeCity)) &&
+                    `, continues to ${continuesTo(vehicle.routeId, true)}`}
                 </p>
               </div>
               {next?.time && (
