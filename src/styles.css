@@ -699,3 +699,28 @@ input[type='time'] {
   opacity: 0;
   font-size: 16px;
 }
+
+.alert {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.alert p {
+  margin: 0.25rem 0;
+  white-space: pre-line;
+}
+
+.alert summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--text-2);
+}
+
+.route-tag {
+  padding: 0.1rem 0.6rem;
+  border-radius: 6px;
+  background: var(--secondary);
+  font-weight: 600;
+}

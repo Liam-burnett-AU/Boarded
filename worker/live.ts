@@ -1,5 +1,5 @@
-import type { Counts, LiveIndex, LiveStop, NextStop, Vehicle } from '../src/live/types.ts';
-import { tripUpdates, vehiclePositions, type Position } from './gtfs-rt.ts';
+import type { Alert, Counts, LiveIndex, LiveStop, NextStop, Vehicle } from '../src/live/types.ts';
+import { alerts, tripUpdates, vehiclePositions, type Position } from './gtfs-rt.ts';
 
 const RAIL = 2;
 const BUS = 3;
@@ -93,4 +93,19 @@ export function tripStops(index: LiveIndex, tripIds: string[], updates: Uint8Arr
       }),
     ]),
   );
+}
+
+/** Alerts that are still to finish, with region prefixed IDs. */
+export function currentAlerts(region: string, feed: Uint8Array, now: number): Alert[] {
+  const id = (raw: string) => `${region}:${raw}`;
+  return alerts(feed)
+    .filter((a) => !a.periods.length || a.periods.some(([, end]) => !end || end > now))
+    .map((a) => ({
+      ...a,
+      id: id(a.id),
+      // only web links are passed on to be tapped
+      url: /^https:\/\//.test(a.url) ? a.url : '',
+      routes: [...new Set(a.routes)].map(id),
+      stops: [...new Set(a.stops)].map(id),
+    }));
 }

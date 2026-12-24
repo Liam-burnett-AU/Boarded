@@ -109,3 +109,20 @@ export interface UpdatesResponse {
   generatedAt: number;
   trips: Record<string, LiveStop[]>;
 }
+
+export interface Alert {
+  id: string;
+  title: string;
+  text: string;
+  url: string;
+  /** affected route and stop IDs */
+  routes: string[];
+  stops: string[];
+  /** [start, end] in seconds since 1970; an end of 0 is open ended */
+  periods: [number, number][];
+}
+
+export interface AlertsResponse {
+  generatedAt: number;
+  alerts: Alert[];
+}

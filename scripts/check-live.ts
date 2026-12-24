@@ -6,12 +6,13 @@ import { planner } from '../src/plan/raptor.ts';
 import type { PlanDay, PlanStops } from '../src/timetable/planfile.ts';
 import { join } from 'node:path';
 import type { BusStopCell, LiveIndex, RailMap, Reach, RouteList, RouteMapFile } from '../src/live/types.ts';
+import { isNow, labelsOf } from '../src/alerts/match.ts';
 import { continuesTo, lineName } from '../src/live/lines.ts';
 import { reachable, scheduledStops } from '../src/map/journeys.ts';
 import { board } from '../src/timetable/board.ts';
 import { fileName, type RouteFile } from '../src/timetable/format.ts';
 import { formatClock, localNow } from '../src/timetable/time.ts';
-import { counts, trains, vehiclesOf } from '../worker/live.ts';
+import { counts, currentAlerts, trains, vehiclesOf } from '../worker/live.ts';
 
 const index = JSON.parse(await readFile(join(process.argv[2]!, 'live.json'), 'utf8')) as LiveIndex;
 const get = async (name: string) =>
@@ -144,6 +145,14 @@ console.log(`::notice title=through::${JSON.stringify({
   trains: through.length,
   onTheWayIn: through.filter((v) => v.beforeCity).length,
   examples: through.slice(0, 6).map((v) => `${v.label}: ${lineName(v.routeId, v.beforeCity)}${v.beforeCity ? `, then ${continuesTo(v.routeId, true)}` : ''} (next ${v.next?.name})`),
+})}`);
+const alertList = currentAlerts(index.region, await get('Alerts'), Date.now() / 1000);
+console.log(`::notice title=alerts::${JSON.stringify({
+  current: alertList.length,
+  withTitle: alertList.filter((a) => a.title).length,
+  withRoutes: alertList.filter((a) => a.routes.length).length,
+  happeningNow: alertList.filter((a) => isNow(a, Date.now() / 1000)).length,
+  sample: alertList.filter((a) => a.routes.length).slice(0, 3).map((a) => `${a.title} [${labelsOf(a).slice(0, 4)}]`),
 })}`);
 console.log(`::notice title=station::${JSON.stringify({
   stopListsFound: `${listed}/${list.length}`,

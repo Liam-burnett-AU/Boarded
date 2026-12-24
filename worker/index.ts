@@ -1,5 +1,5 @@
-import type { LiveIndex, TripResponse, UpdatesResponse, VehiclesResponse } from '../src/live/types.ts';
-import { counts, trains, tripStops, vehiclesOf, type RouteMode } from './live.ts';
+import type { AlertsResponse, LiveIndex, TripResponse, UpdatesResponse, VehiclesResponse } from '../src/live/types.ts';
+import { counts, currentAlerts, trains, tripStops, vehiclesOf, type RouteMode } from './live.ts';
 
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -50,9 +50,29 @@ async function vehicles(index: LiveIndex, source: string): Promise<VehiclesRespo
   return { generatedAt: now(), timeZone: index.timeZone, vehicles: trains(index, positions, updates) };
 }
 
+/** Alerts need no timetable, and change rarely, so they are cached longer. */
+async function alerts(url: URL, region: string, ctx: Context): Promise<Response> {
+  const cache = (caches as unknown as { default: Cache }).default;
+  const key = new Request(`${url.origin}${url.pathname}`);
+  const cached = await cache.match(key);
+  if (cached) return cached;
+  try {
+    const list = currentAlerts(region, await feed(`${FEEDS[region]}/Alerts`), now());
+    const body: AlertsResponse = { generatedAt: now(), alerts: list };
+    const response = json(body, 200, 60);
+    ctx.waitUntil(cache.put(key, response.clone()));
+    return response;
+  } catch (error) {
+    console.error(error);
+    return json({ error: 'feed-unavailable' }, 502);
+  }
+}
+
 export default {
   async fetch(request: Request, env: Env, ctx: Context): Promise<Response> {
     const url = new URL(request.url);
+    const alertsFor = /^\/api\/([a-z]+)\/alerts$/.exec(url.pathname)?.[1];
+    if (alertsFor && Object.hasOwn(FEEDS, alertsFor)) return alerts(url, alertsFor, ctx);
     const match = /^\/api\/([a-z]+)\/(vehicles|updates|trips\/([^/]+))$/.exec(url.pathname);
     const region = match?.[1];
     const source = region && Object.hasOwn(FEEDS, region) ? FEEDS[region] : undefined;

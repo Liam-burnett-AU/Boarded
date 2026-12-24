@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { lazy } from './lazy';
 import { Chooser } from './map/Chooser';
+import { Alerts } from './alerts/Alerts';
 import { Planner } from './plan/Planner';
 import { AddTrip } from './trips/AddTrip';
 import { MyTrips } from './trips/MyTrips';
@@ -75,7 +76,6 @@ const LIVE_MAPS = { '/map/trains': TrainMap, '/map/buses': BusMap, '/map/ferries
 
 const PLACEHOLDERS: Record<string, string> = {
   '/': 'Your ride prompt, usual trip and closest stops will appear here.',
-  '/alerts': 'Service alerts will appear here, with your saved routes first.',
 };
 
 function About() {
@@ -149,6 +149,8 @@ export function App() {
           long ? <LongDistanceService id={long} /> : <LongDistanceList />
         ) : path === '/map' ? (
           <Chooser />
+        ) : path === '/alerts' ? (
+          <Alerts />
         ) : path === '/trips' ? (
           <MyTrips />
         ) : path === '/trips/onboard' ? (

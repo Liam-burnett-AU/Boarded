@@ -213,3 +213,67 @@ export function tripUpdates(feed: Uint8Array, wanted: Set<string>): Map<string, 
   });
   return found;
 }
+
+export interface RawAlert {
+  id: string;
+  title: string;
+  text: string;
+  url: string;
+  routes: string[];
+  stops: string[];
+  periods: [number, number][];
+}
+
+/** The English wording, or whatever is first. */
+function translated(bytes: Uint8Array): string {
+  let found = '';
+  fields(bytes, (field, _wire, r) => {
+    if (field !== 1) return false;
+    let value = '';
+    let language = '';
+    fields(r.data(), (f, _w, t) => {
+      if (f === 1) return (value = t.string()), true;
+      if (f === 2) return (language = t.string()), true;
+    });
+    if (!found || language.startsWith('en')) found = value;
+    return true;
+  });
+  return found;
+}
+
+export function alerts(feed: Uint8Array): RawAlert[] {
+  const list: RawAlert[] = [];
+  fields(feed, (field, _wire, r) => {
+    if (field !== 2) return false;
+    let id = '';
+    let body: Uint8Array | undefined;
+    fields(r.data(), (f, _w, entity) => {
+      if (f === 1) return (id = entity.string()), true;
+      if (f === 5) return (body = entity.data()), true;
+    });
+    if (!body) return true;
+    const alert: RawAlert = { id, title: '', text: '', url: '', routes: [], stops: [], periods: [] };
+    fields(body, (f, _w, a) => {
+      if (f === 1) {
+        const period: [number, number] = [0, 0];
+        fields(a.data(), (g, _x, p) => {
+          if (g === 1) return (period[0] = p.number()), true;
+          if (g === 2) return (period[1] = p.number()), true;
+        });
+        alert.periods.push(period);
+      } else if (f === 5) {
+        fields(a.data(), (g, _x, who) => {
+          if (g === 2) return alert.routes.push(who.string()), true;
+          if (g === 5) return alert.stops.push(who.string()), true;
+        });
+      } else if (f === 8) alert.url = translated(a.data());
+      else if (f === 10) alert.title = translated(a.data());
+      else if (f === 11) alert.text = translated(a.data());
+      else return false;
+      return true;
+    });
+    list.push(alert);
+    return true;
+  });
+  return list;
+}
