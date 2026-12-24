@@ -1,6 +1,8 @@
-import type { StyleSpecification } from 'maplibre-gl';
+import type { ExpressionSpecification, StyleSpecification } from 'maplibre-gl';
 
-/** A quiet dark base map: water, roads and every bridge, then buildings and tracks up close. */
+const NAME: ExpressionSpecification = ['coalesce', ['get', 'name:latin'], ['get', 'name']];
+
+/** A quiet dark base map: water, roads and every bridge, place and street names, then buildings up close. */
 export const BASE_STYLE: StyleSpecification = {
   version: 8,
   glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
@@ -68,6 +70,50 @@ export const BASE_STYLE: StyleSpecification = {
       'source-layer': 'transportation',
       filter: ['match', ['get', 'class'], ['motorway', 'trunk', 'primary', 'secondary'], true, false],
       paint: { 'line-color': '#1f2247', 'line-width': 1.5 },
+    },
+    // names come last, so they sit above the roads; vehicles and routes are added later
+    {
+      id: 'street-names',
+      type: 'symbol',
+      source: 'base',
+      'source-layer': 'transportation_name',
+      minzoom: 13,
+      layout: {
+        'symbol-placement': 'line',
+        'text-field': NAME,
+        'text-font': ['Noto Sans Regular'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 13, 10, 17, 13],
+      },
+      paint: { 'text-color': '#8f9cc4', 'text-halo-color': '#0b0c1e', 'text-halo-width': 1.5 },
+    },
+    {
+      id: 'suburb-names',
+      type: 'symbol',
+      source: 'base',
+      'source-layer': 'place',
+      minzoom: 10,
+      filter: ['match', ['get', 'class'], ['suburb', 'village', 'neighbourhood', 'quarter'], true, false],
+      layout: {
+        'text-field': NAME,
+        'text-font': ['Noto Sans Regular'],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 10, 10, 15, 14],
+        'text-transform': 'uppercase',
+        'text-letter-spacing': 0.08,
+      },
+      paint: { 'text-color': '#a9b9dc', 'text-halo-color': '#0b0c1e', 'text-halo-width': 1.5 },
+    },
+    {
+      id: 'city-names',
+      type: 'symbol',
+      source: 'base',
+      'source-layer': 'place',
+      filter: ['match', ['get', 'class'], ['city', 'town'], true, false],
+      layout: {
+        'text-field': NAME,
+        'text-font': ['Noto Sans Regular'],
+        'text-size': ['case', ['==', ['get', 'class'], 'city'], 16, 13],
+      },
+      paint: { 'text-color': '#ffffff', 'text-halo-color': '#0b0c1e', 'text-halo-width': 2 },
     },
   ],
 };
