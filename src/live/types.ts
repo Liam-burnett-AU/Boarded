@@ -115,6 +115,8 @@ export interface Alert {
   title: string;
   text: string;
   url: string;
+  /** GTFS effect code, such as 1 for no service */
+  effect: number;
   /** affected route and stop IDs */
   routes: string[];
   stops: string[];

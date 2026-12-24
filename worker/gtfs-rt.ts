@@ -219,6 +219,7 @@ export interface RawAlert {
   title: string;
   text: string;
   url: string;
+  effect: number;
   routes: string[];
   stops: string[];
   periods: [number, number][];
@@ -252,7 +253,7 @@ export function alerts(feed: Uint8Array): RawAlert[] {
       if (f === 5) return (body = entity.data()), true;
     });
     if (!body) return true;
-    const alert: RawAlert = { id, title: '', text: '', url: '', routes: [], stops: [], periods: [] };
+    const alert: RawAlert = { id, title: '', text: '', url: '', effect: 8, routes: [], stops: [], periods: [] };
     fields(body, (f, _w, a) => {
       if (f === 1) {
         const period: [number, number] = [0, 0];
@@ -266,7 +267,8 @@ export function alerts(feed: Uint8Array): RawAlert[] {
           if (g === 2) return alert.routes.push(who.string()), true;
           if (g === 5) return alert.stops.push(who.string()), true;
         });
-      } else if (f === 8) alert.url = translated(a.data());
+      } else if (f === 7) alert.effect = a.number();
+      else if (f === 8) alert.url = translated(a.data());
       else if (f === 10) alert.title = translated(a.data());
       else if (f === 11) alert.text = translated(a.data());
       else return false;

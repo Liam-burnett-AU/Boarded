@@ -33,7 +33,7 @@ const entity = (id: string, start: number, end: number, url: string) =>
   ));
 
 const alert = (title: string, routes: string[], periods: [number, number][] = []): Alert => ({
-  id: title, title, text: '', url: '', routes, stops: [], periods,
+  id: title, title, text: '', url: '', effect: 8, routes, stops: [], periods,
 });
 
 describe('alert feed', () => {
@@ -46,7 +46,7 @@ describe('alert feed', () => {
     const found = currentAlerts('seq', feed, 1000);
     expect(found.map((a) => [a.id, a.url])).toEqual([['seq:a', 'https://example.com/a'], ['seq:b', '']]);
     expect(found[0]).toMatchObject({
-      title: 'Title a', text: 'Made up text', routes: ['seq:SHCL-5'], stops: ['seq:place_x'], periods: [[100, 2000]],
+      title: 'Title a', text: 'Made up text', effect: 8, routes: ['seq:SHCL-5'], stops: ['seq:place_x'], periods: [[100, 2000]],
     });
   });
 });

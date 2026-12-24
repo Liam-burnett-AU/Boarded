@@ -724,3 +724,35 @@ input[type='time'] {
   background: var(--secondary);
   font-weight: 600;
 }
+
+.saved {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.saved p {
+  margin: 0;
+}
+
+.saved-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.saved-row .place {
+  flex: 1;
+}
+
+/* a border and a symbol, so a warning does not rely on colour */
+.alert.warning {
+  border: 2px solid var(--warn);
+}
+
+.important {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.important p {
+  margin: 0;
+}
