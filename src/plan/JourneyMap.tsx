@@ -2,6 +2,9 @@
 import { LngLatBounds, Marker, type GeoJSONSource, type Map as MapLibre } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { createMap } from '../map/base';
+import { load } from '../map/data';
+import { fileName } from '../timetable/format';
+import { ridePath } from './path';
 import type { Journey } from './raptor';
 import { COLOUR_OF } from './words';
 
@@ -9,10 +12,22 @@ interface Props {
   journey: Journey;
   /** which leg to look at */
   focus: number;
-  vehicle: { lat: number; lon: number; label: string } | undefined;
+  vehicles: MapVehicle[];
 }
 
-export default function JourneyMap({ journey, focus, vehicle }: Props) {
+export interface MapVehicle {
+  id: string;
+  lat: number;
+  lon: number;
+  label: string;
+  next: boolean;
+  passed: boolean;
+}
+
+export default function JourneyMap({ journey, focus, vehicles }: Props) {
+  /** the track or road of each ride, once loaded */
+  const [paths, setPaths] = useState<[number, number][][]>([]);
+  const next = vehicles.find((v) => v.next);
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibre | null>(null);
   const [ready, setReady] = useState(false);
@@ -68,19 +83,36 @@ export default function JourneyMap({ journey, focus, vehicle }: Props) {
   }, [journey]);
 
   useEffect(() => {
+    let current = true;
+    setPaths([]);
+    Promise.all(
+      journey.legs.map((leg) =>
+        leg.kind === 'ride'
+          ? ridePath(leg, load, fileName).catch(() => leg.stops.map((p): [number, number] => [p.lon, p.lat]))
+          : Promise.resolve([]),
+      ),
+    ).then((found) => current && setPaths(found));
+    return () => {
+      current = false;
+    };
+  }, [journey]);
+
+  useEffect(() => {
     const source = mapRef.current?.getSource('journey') as GeoJSONSource | undefined;
     if (!ready || !source) return;
     source.setData({
       type: 'FeatureCollection',
       features: journey.legs.flatMap((leg, i) => {
-        const points = (leg.kind === 'walk' ? [leg.from, leg.to] : leg.stops).map((p) => [p.lon, p.lat]);
+        const stops = (leg.kind === 'walk' ? [leg.from, leg.to] : leg.stops).map((p) => [p.lon, p.lat]);
+        // straight from stop to stop until the real path has loaded
+        const points = leg.kind === 'ride' && paths[i]?.length ? paths[i]! : stops;
         const line = {
           type: 'Feature' as const,
           properties: { kind: leg.kind, focus: i === focus, colour: leg.kind === 'ride' ? COLOUR_OF[leg.type] : '' },
           geometry: { type: 'LineString' as const, coordinates: points },
         };
         if (leg.kind === 'walk') return [line];
-        const ends = [points[0]!, points.at(-1)!].map((coordinates) => ({
+        const ends = [stops[0]!, stops.at(-1)!].map((coordinates) => ({
           type: 'Feature' as const,
           properties: {},
           geometry: { type: 'Point' as const, coordinates },
@@ -88,7 +120,7 @@ export default function JourneyMap({ journey, focus, vehicle }: Props) {
         return [line, ...ends];
       }),
     });
-  }, [ready, journey, focus]);
+  }, [ready, journey, focus, paths]);
 
   // show the chosen leg, and its vehicle when there is one
   useEffect(() => {
@@ -97,19 +129,22 @@ export default function JourneyMap({ journey, focus, vehicle }: Props) {
     if (!map || !leg) return;
     const bounds = new LngLatBounds();
     for (const p of leg.kind === 'walk' ? [leg.from, leg.to] : leg.stops) bounds.extend([p.lon, p.lat]);
-    if (vehicle) bounds.extend([vehicle.lon, vehicle.lat]);
-    map.fitBounds(bounds, { padding: { top: 36, left: 36, right: 36, bottom: 60 }, maxZoom: 15 });
-  }, [ready, journey, focus, Boolean(vehicle)]);
+    if (next) bounds.extend([next.lon, next.lat]);
+    map.fitBounds(bounds, { padding: { top: 40, left: 48, right: 48, bottom: 90 }, maxZoom: 15 });
+  }, [ready, journey, focus, next?.id]);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !vehicle) return;
-    const element = document.createElement('div');
-    element.className = 'vehicle-pin';
-    element.textContent = vehicle.label;
-    const marker = new Marker({ element }).setLngLat([vehicle.lon, vehicle.lat]).addTo(map);
-    return () => void marker.remove();
-  }, [ready, vehicle?.lat, vehicle?.lon, vehicle?.label]);
+    if (!map) return;
+    const markers = vehicles.map((v) => {
+      const element = document.createElement('div');
+      element.className = `vehicle-pin${v.next ? ' next' : ''}${v.passed ? ' passed' : ''}`;
+      // the word, size and ring mark the one to catch, not colour alone
+      element.textContent = v.next ? `Next: ${v.label}` : v.label;
+      return new Marker({ element }).setLngLat([v.lon, v.lat]).addTo(map);
+    });
+    return () => markers.forEach((m) => m.remove());
+  }, [ready, vehicles.map((v) => `${v.id}${v.lat}${v.lon}${v.next}${v.passed}`).join()]);
 
   return <div ref={container} class="long-map" role="application" aria-label="Map of your journey" />;
 }

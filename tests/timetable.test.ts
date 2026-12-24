@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { RailMap, Reach } from '../src/live/types';
 import { reachable, scheduledStops, stillToCome, withLive } from '../src/map/journeys';
 import { board } from '../src/timetable/board';
-import { colourLines, mergeLines } from '../src/timetable/rail';
+import { colourLines, cutHops, mergeLines } from '../src/timetable/rail';
 import { COLOURS, routeColours } from '../src/live/lines';
 import { cellOf, cellsIn } from '../src/timetable/cells';
 import { routeMap } from '../src/timetable/routemap';
@@ -262,6 +262,15 @@ describe('split files', () => {
     ]);
     expect(map.directions[0]!.path).toEqual([[153, -27.4], [153, -27.5]]);
     expect(map.stops['seq:a']).toEqual(['A', 153, -27.4, '']);
+    expect(Object.keys(map.hops).sort()).toEqual(['seq:a>seq:b', 'seq:b>seq:a']);
+  });
+
+  it('cuts a looping route at the first time it passes each stop', () => {
+    // out along a street, round, and back past the same stop
+    const loop: [number, number][] = [[153, -27], [153.01, -27], [153.02, -27], [153.02, -27.01], [153.01, -27.0001]];
+    const [first, second] = cutHops(loop, [[153, -27], [153.01, -27], [153.02, -27]]);
+    expect(first).toEqual([[153, -27], [153.01, -27]]);
+    expect(second).toEqual([[153.01, -27], [153.02, -27]]);
   });
 
   it('files bus stops by map square', () => {

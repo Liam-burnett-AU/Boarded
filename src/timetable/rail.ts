@@ -238,7 +238,10 @@ export function cutHops(shape: Point[], stops: Point[]): Point[][] {
   const at = stops.map((stop) => {
     let best = from;
     for (let i = from; i < shape.length; i++) {
-      if (metres(shape[i]!, stop) < metres(shape[best]!, stop)) best = i;
+      const distance = metres(shape[i]!, stop);
+      if (distance < metres(shape[best]!, stop)) best = i;
+      // once passed, do not jump to where a looping route comes by again
+      else if (distance > 300 && metres(shape[best]!, stop) < 60) break;
     }
     return (from = best);
   });

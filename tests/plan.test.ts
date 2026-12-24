@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { whereText } from '../src/plan/JourneyView';
+import { pickRunning } from '../src/plan/live';
+import { optionsFor } from '../src/plan/options';
+import { joinHops } from '../src/plan/path';
 import { planner, type Leg, type Network, type Pattern } from '../src/plan/raptor';
 import { planFiles, type PlanDay, type PlanStops } from '../src/timetable/planfile';
 
@@ -57,13 +60,53 @@ describe('journey planner', () => {
 
 describe('where the vehicle is', () => {
   const ride = planner(network)(at(1), at(4), 800)[0]!.legs[1] as Extract<Leg, { kind: 'ride' }>;
-  const live = (away: number | null) => ({ vehicle: {} as never, away, late: null, lateOff: null });
+  const live = (away: number | null) => ({ running: [], vehicle: {} as never, away, late: null, lateOff: null });
   it('counts stops, and only says it has left around departure time', () => {
     expect(whereText(ride, live(3), 900)).toBe('Your bus is 3 stops away');
     expect(whereText(ride, live(0), 900)).toBe('Your bus is arriving at your stop');
     expect(whereText(ride, live(-1), 500)).toBe('Your bus is on its way');
     expect(whereText(ride, live(-1), 1000)).toBe('Your bus has left this stop');
     expect(whereText(ride, null, null)).toBe('Timetable times');
+  });
+});
+
+describe('the map of a journey', () => {
+  const found = planner(network)(at(1), at(4), 800)[0]!;
+  const train = found.legs[2] as Extract<Leg, { kind: 'ride' }>;
+
+  it('follows the known path between stops, straight where there is none', () => {
+    const path = joinHops(train.stops, (a) => (a === 'b' ? [[1, 1], [2, 2], [3, 3]] : undefined));
+    expect(path).toEqual([[1, 1], [2, 2], [3, 3], [153.06, -27], [153.08, -27]]);
+  });
+
+  it('counts every service going your way, and picks the one to catch', () => {
+    const options = optionsFor(network, train);
+    expect([...options.keys()]).toEqual(['T-1200', 'T-1400', 'T-2400']);
+    const vehicle = (tripId: string, stopId: string) => ({ id: tripId, tripId, stopId }) as never;
+    const running = pickRunning(
+      [vehicle('T-1200', 'c'), vehicle('T-1400', 'a'), vehicle('T-2400', 'a'), vehicle('other', 'a')],
+      options,
+      'T-1400',
+      new Map(),
+      1300,
+    );
+    expect(running.map((r) => [r.vehicle.tripId, r.passed, r.next])).toEqual([
+      ['T-1200', true, false],
+      ['T-1400', false, true],
+      ['T-2400', false, false],
+    ]);
+  });
+});
+
+describe('a busy line', () => {
+  it('shows only the next few and the last gone', () => {
+    const options = new Map(
+      Array.from({ length: 20 }, (_, i) => [`t${i}`, { type: 2, number: 'T', time: i * 100, boardAt: 1, calls: ['a', 'b', 'c'] }]),
+    );
+    const vehicles = [...options.keys()].map((id, i) => ({ id, tripId: id, stopId: i < 8 ? 'c' : 'a' }) as never);
+    const shown = pickRunning(vehicles, options, 't15', new Map(), 800);
+    expect(shown.map((r) => r.vehicle.tripId)).toEqual(['t7', 't6', 't8', 't9', 't10', 't11', 't15']);
+    expect(shown.filter((r) => r.next).map((r) => r.vehicle.tripId)).toEqual(['t15']);
   });
 });
 

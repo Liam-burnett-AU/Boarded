@@ -12,6 +12,7 @@ const ZONE = 'Australia/Brisbane';
 interface Result {
   journeys: Journey[];
   stops: Map<string, Stop>;
+  network: Network;
   date: string;
 }
 
@@ -61,7 +62,8 @@ export function Planner() {
       // let the button show "Searching" before the work starts
       await new Promise((done) => setTimeout(done, 20));
       const journeys = cached.plan(start, to, seconds);
-      setResult({ journeys, stops: new Map(cached.network.stops.map((s) => [s.id, s])), date });
+      const { network } = cached;
+      setResult({ journeys, stops: new Map(network.stops.map((s) => [s.id, s])), network, date });
       setChosen(journeys.length ? 0 : null);
     } catch (error) {
       console.warn(error);
@@ -141,7 +143,12 @@ export function Planner() {
         </button>
       ))}
       {journey && result && (
-        <JourneyView journey={journey} stops={result.stops} now={result.date === now.date ? now.seconds : null} />
+        <JourneyView
+          journey={journey}
+          stops={result.stops}
+          network={result.network}
+          now={result.date === now.date ? now.seconds : null}
+        />
       )}
       <p class="secondary">
         Your places stay on this phone. Walking times are estimates from straight line distance, so check the way on foot.

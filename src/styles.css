@@ -596,3 +596,24 @@ input[type='datetime-local'] {
   text-shadow: 0 0 4px #000;
   pointer-events: none;
 }
+
+.vehicle-pin.next {
+  z-index: 2;
+  height: 34px;
+  border-radius: 17px;
+  border-width: 4px;
+  background: #ffc062;
+  font-size: 1rem;
+  box-shadow: 0 0 0 4px #fff, 0 0 0 8px rgb(255 192 98 / 45%);
+}
+
+.vehicle-pin.passed {
+  opacity: 0.4;
+}
+
+.vehicle-pin:not(.next) {
+  height: 22px;
+  border-width: 2px;
+  font-size: 0.75rem;
+  box-shadow: none;
+}

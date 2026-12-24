@@ -91,6 +91,8 @@ export interface RouteMapFile {
   /** direction of each pattern in routes/<id>.json */
   patternDirection: number[];
   directions: Direction[];
+  /** "stopA>stopB" to the road or water between them, as [lon, lat] pairs */
+  hops: Record<string, [number, number][]>;
 }
 
 export type Mode = 'train' | 'bus' | 'ferry' | 'tram';

@@ -1,16 +1,18 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { lazy } from '../lazy';
 import { delayText } from '../live/motion';
-import { formatClock } from '../timetable/time';
+import { formatClock, localNow } from '../timetable/time';
 import { baseName, LONG_DISTANCE } from './data';
 import { useLegs, type LegLive } from './live';
-import type { Journey, Leg, Stop } from './raptor';
+import type { MapVehicle } from './JourneyMap';
+import { optionsFor } from './options';
+import type { Journey, Leg, Network, Stop } from './raptor';
 import { minutes, MODE_OF, rideName } from './words';
 
 const JourneyMap = lazy<{
   journey: Journey;
   focus: number;
-  vehicle: { lat: number; lon: number; label: string } | undefined;
+  vehicles: MapVehicle[];
 }>(() => import('./JourneyMap'));
 
 type Ride = Extract<Leg, { kind: 'ride' }>;
@@ -33,13 +35,18 @@ export function whereText(ride: Ride, live: LegLive | null | undefined, now: num
 interface Props {
   journey: Journey;
   stops: Map<string, Stop>;
+  network: Network;
   /** seconds after midnight now, or null when planning another day */
   now: number | null;
 }
 
-export function JourneyView({ journey, stops, now }: Props) {
+export function JourneyView({ journey, stops, network, now }: Props) {
   const today = now !== null;
-  const live = useLegs(journey, stops, today);
+  const options = useMemo(
+    () => journey.legs.flatMap((l) => (l.kind === 'ride' ? [optionsFor(network, l)] : [])),
+    [journey, network],
+  );
+  const live = useLegs(journey, stops, options, () => localNow('Australia/Brisbane').seconds, today);
   const rides = journey.legs.filter((l): l is Ride => l.kind === 'ride');
   // the leg you are up to: the first one not finished yet
   const current = Math.max(
@@ -54,16 +61,42 @@ export function JourneyView({ journey, stops, now }: Props) {
   useEffect(() => setPicked(null), [journey]);
   const focus = picked ?? current;
   const leg = journey.legs[focus];
-  const vehicle = leg?.kind === 'ride' ? live[rides.indexOf(leg)]?.vehicle : undefined;
+  // while walking, show what is coming for the ride after it
+  const riding = journey.legs.slice(focus).find((l): l is Ride => l.kind === 'ride');
+  const running = riding ? (live[rides.indexOf(riding)]?.running ?? []) : [];
+  const vehicles: MapVehicle[] = running.map((r) => ({
+    id: r.vehicle.id,
+    lat: r.vehicle.lat,
+    lon: r.vehicle.lon,
+    // trains are known by number, ferries by name, buses and trams by route
+    label: riding!.type === 2 || riding!.type === 4 ? r.vehicle.label : r.number,
+    next: r.next,
+    passed: r.passed,
+  }));
+  const word = riding ? (MODE_OF[riding.type] ?? 'train') : 'vehicle';
+  const plural = word === 'bus' ? 'buses' : word === 'ferry' ? 'ferries' : `${word}s`;
 
   return (
     <>
       <JourneyMap
         journey={journey}
         focus={focus}
-        vehicle={vehicle && { lat: vehicle.lat, lon: vehicle.lon, label: (leg as Ride).type === 2 ? vehicle.label : (leg as Ride).number }}
+        vehicles={vehicles}
         fallback={<p class="secondary">Loading the map…</p>}
       />
+      {today && riding && leg && (
+        <p class="secondary">
+          {vehicles.length
+            ? `${
+                vehicles.some((v) => v.next)
+                  ? `“Next” is the ${word} you can catch.`
+                  : `No ${word} on the map can still be caught.`
+              } Others shown are the ${plural} after it, and faded ones have passed your stop.`
+            : riding.type in MODE_OF
+              ? `No live ${plural} for this part yet.`
+              : ''}
+        </p>
+      )}
       <ol class="steps">
         {journey.legs.map((l, i) => {
           if (l.kind === 'walk') {
