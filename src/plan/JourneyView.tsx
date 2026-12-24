@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { lazy } from '../lazy';
 import { delayText } from '../live/motion';
+import { StartTrip } from '../trips/StartTrip';
 import { formatClock, localNow } from '../timetable/time';
 import { baseName, LONG_DISTANCE } from './data';
 import { useLegs, type LegLive } from './live';
@@ -133,6 +134,26 @@ export function JourneyView({ journey, stops, network, now }: Props) {
                 <span class="status">{whereText(l, found, now)}</span>
                 {missed && <span class="note">You may miss the next one. Search again nearer the time.</span>}
               </button>
+              {today && i === focus && (
+                <StartTrip
+                  service={{
+                    mode: l.type === LONG_DISTANCE ? 'long' : (MODE_OF[l.type] ?? 'bus'),
+                    routeName: l.type === 2 ? rideName(l).replace(/ train$/, '') : l.number,
+                    vehicleLabel: found?.vehicle?.label ?? '',
+                    gtfsTripId: l.tripId,
+                    delaySeconds: late ?? 0,
+                    from: 0,
+                    calls: l.stops.map((s) => ({
+                      stopId: s.id,
+                      stopName: baseName(s.name),
+                      platform: /platform (\w+)$/i.exec(s.name)?.[1] ?? '',
+                      at: Date.now() + (s.time - now!) * 1000,
+                      lat: s.lat,
+                      lon: s.lon,
+                    })),
+                  }}
+                />
+              )}
             </li>
           );
         })}

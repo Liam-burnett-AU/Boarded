@@ -77,7 +77,7 @@ For local work, `npm run dev` serves the app and `npx wrangler dev` runs the Wor
 - [x] Buses, ferries and trams
 - [ ] Stops, search and alerts
 - [ ] Guess my ride
-- [ ] Saved trips, backup and restore
+- [x] Saved trips, backup and restore
 - [x] Long distance timetables
 - [ ] Automatic get off detection (may need a native app)
 - [ ] More of Australia

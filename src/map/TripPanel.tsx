@@ -2,7 +2,9 @@ import { useEffect, useState } from 'preact/hooks';
 import { lineName } from '../live/lines';
 import { delayText } from '../live/motion';
 import type { LiveStop, Vehicle } from '../live/types';
-import { formatClock } from '../timetable/time';
+import { formatClock, localNow } from '../timetable/time';
+import { StartTrip } from '../trips/StartTrip';
+import type { TripMode } from '../trips/model';
 import { clockIn } from './clock';
 import { loadLiveTrip, loadReach, loadRoute } from './data';
 import { scheduledStops, withLive, type StopNames, type TripStop } from './journeys';
@@ -16,7 +18,15 @@ interface Props {
   /** changes with every live update, to refresh the times */
   updated: number;
   /** for buses and ferries: how the panel is titled and where stop names come from */
-  other?: { title: string; subtitle: string; names: StopNames } | undefined;
+  other?: { title: string; subtitle: string; names: StopNames; mode: TripMode; number: string } | undefined;
+}
+
+/** Epoch milliseconds of the service day's start, for a stop time on it. */
+function midnight(timeZone: string, time: number): number {
+  const seconds = localNow(timeZone).seconds;
+  const today = Math.round(Date.now() / 1000 - seconds) * 1000;
+  // just after midnight, times past 24 hours belong to yesterday's service
+  return time >= 86400 && seconds < 43200 ? today - 86_400_000 : today;
 }
 
 /** Every stop on one trip, with live times where TransLink gives them. */
@@ -65,6 +75,24 @@ export function TripPanel({ tripId, routeId, vehicle, timeZone, updated, other }
       {stops === undefined && <p class="secondary">Loading stops…</p>}
       {stops === 'failed' && <p class="note">The stops could not be loaded. Check your connection.</p>}
       {stops === null && <p class="note">This service is not in the timetable.</p>}
+      {Array.isArray(stops) && vehicle && (
+        <StartTrip
+          service={{
+            mode: other?.mode ?? 'train',
+            routeName: other ? other.number : lineName(routeId),
+            vehicleLabel: vehicle.label,
+            gtfsTripId: tripId,
+            delaySeconds: vehicle.next?.delay ?? 0,
+            from: Math.max(0, next - 1),
+            calls: withLive(stops, live, next).map((s) => ({
+              stopId: s.id,
+              stopName: s.name,
+              platform: s.live?.platform || s.platform,
+              at: midnight(timeZone, s.time) + s.time * 1000,
+            })),
+          }}
+        />
+      )}
       {Array.isArray(stops) && (
         <ol class="stops">
           {withLive(stops, live, next).map((s, i) => {

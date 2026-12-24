@@ -617,3 +617,85 @@ input[type='datetime-local'] {
   font-size: 0.75rem;
   box-shadow: none;
 }
+
+.picker label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+select,
+input[type='text'],
+input[type='date'],
+input[type='time'] {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 2px solid var(--secondary);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.big,
+.totals > div {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.big {
+  background: var(--primary);
+}
+
+.stop-name,
+.count,
+.totals strong {
+  font: 700 1.6rem/1.2 'Barlow Semi Condensed', system-ui, sans-serif;
+}
+
+.big .count {
+  font-size: 2.6rem;
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  background: var(--primary);
+}
+
+.current {
+  border: 2px solid var(--text);
+}
+
+.current > span:first-child {
+  display: grid;
+}
+
+.tag {
+  min-width: 3.5rem;
+}
+
+.trip-more {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0 0 0.75rem;
+}
+
+/* the file box is hidden behind a button shaped label */
+.file {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid var(--secondary);
+  border-radius: 10px;
+  background: var(--primary);
+}
+
+.file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  font-size: 16px;
+}

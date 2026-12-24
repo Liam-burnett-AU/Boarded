@@ -460,7 +460,7 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
               vehicle={vehicle}
               timeZone={timeZone}
               updated={data?.generatedAt ?? 0}
-              other={{ title: kind.nearby ? `Bus ${number ?? ''}` : `${kind.noun} ${vehicle.label}`, subtitle: trip ? `Towards ${trip[4]}` : '', names }}
+              other={{ mode, number: number ?? '', title: kind.nearby ? `Bus ${number ?? ''}` : `${kind.noun} ${vehicle.label}`, subtitle: trip ? `Towards ${trip[4]}` : '', names }}
             />
           </>
         ) : vehicle ? (

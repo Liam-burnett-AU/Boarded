@@ -2,6 +2,9 @@ import { useEffect, useState } from 'preact/hooks';
 import { lazy } from './lazy';
 import { Chooser } from './map/Chooser';
 import { Planner } from './plan/Planner';
+import { AddTrip } from './trips/AddTrip';
+import { MyTrips } from './trips/MyTrips';
+import { OnBoard } from './trips/OnBoard';
 import { currentDevice, shouldShowInstallGuide } from './platform';
 import { LongDistanceList, LongDistanceService, SERVICES } from './long/LongDistance';
 import { isLongDistance, parentOf, parseHash, TABS, type Path } from './router';
@@ -73,7 +76,6 @@ const LIVE_MAPS = { '/map/trains': TrainMap, '/map/buses': BusMap, '/map/ferries
 const PLACEHOLDERS: Record<string, string> = {
   '/': 'Your ride prompt, usual trip and closest stops will appear here.',
   '/alerts': 'Service alerts will appear here, with your saved routes first.',
-  '/trips': 'Your trip history, totals and backups will appear here.',
 };
 
 function About() {
@@ -96,7 +98,8 @@ export function App() {
   const { path, goBack } = useRoute();
   const online = useOnline();
   const inner = path === '/about';
-  const tabPath = path.startsWith('/map') ? '/map' : path;
+  const tabPath = path.startsWith('/map') ? '/map' : path.startsWith('/trips') ? '/trips' : path;
+  const tripsInner = path === '/trips/onboard' || path === '/trips/add';
   const long = isLongDistance(path) ? path.split('/')[3] ?? '' : null;
   const title =
     long !== null
@@ -105,7 +108,11 @@ export function App() {
       ? 'What do you want to see?'
       : path === '/trips'
         ? 'My trips'
-        : path === '/search'
+        : path === '/trips/onboard'
+          ? 'On board'
+          : path === '/trips/add'
+            ? 'Add a trip'
+            : path === '/search'
           ? 'Plan a trip'
           : (TABS.find((t) => t.path === path)?.label ?? 'About');
 
@@ -122,7 +129,7 @@ export function App() {
   return (
     <>
       <header class="bar">
-        {(inner || long !== null) && (
+        {(inner || long !== null || tripsInner) && (
           <button type="button" class="back" onClick={goBack}>
             <span aria-hidden="true">‹</span> Back
           </button>
@@ -142,6 +149,12 @@ export function App() {
           long ? <LongDistanceService id={long} /> : <LongDistanceList />
         ) : path === '/map' ? (
           <Chooser />
+        ) : path === '/trips' ? (
+          <MyTrips />
+        ) : path === '/trips/onboard' ? (
+          <OnBoard />
+        ) : path === '/trips/add' ? (
+          <AddTrip />
         ) : path === '/search' ? (
           <Planner />
         ) : (
