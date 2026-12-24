@@ -7,7 +7,7 @@ export const TABS = [
 ] as const;
 
 export type TabPath = (typeof TABS)[number]['path'];
-export type Path = TabPath | '/about' | '/map/trains' | '/map/buses' | '/map/ferries' | '/map/trams' | '/trips/onboard' | '/trips/add' | LongDistancePath;
+export type Path = TabPath | '/about' | '/map/trains' | '/map/buses' | '/map/ferries' | '/map/trams' | '/trips/onboard' | '/trips/add' | LongDistancePath | `/stop/${string}`;
 
 export type LongDistancePath = '/map/long-distance' | `/map/long-distance/${string}`;
 
@@ -18,12 +18,12 @@ const PATHS: readonly string[] = [...TABS.map((t) => t.path), '/about', '/map/tr
 
 export function parseHash(hash: string): Path {
   const path = hash.replace(/^#/, '') || '/';
-  return PATHS.includes(path) || isLongDistance(path) ? (path as Path) : '/';
+  return PATHS.includes(path) || isLongDistance(path) || /^\/stop\/[\w~-]+$/.test(path) ? (path as Path) : '/';
 }
 
 /** Inner screens get a back button, because standalone mode has no toolbar. */
 export function parentOf(path: Path): Path | null {
-  if (path === '/about') return '/';
+  if (path === '/about' || path.startsWith('/stop/')) return '/';
   if (path === '/trips/onboard' || path === '/trips/add') return '/trips';
   if (path.startsWith('/map/long-distance/')) return '/map/long-distance';
   return path.startsWith('/map/') ? '/map' : null;

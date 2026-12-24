@@ -2,6 +2,8 @@ import { useEffect, useState } from 'preact/hooks';
 import { lazy } from './lazy';
 import { Chooser } from './map/Chooser';
 import { Alerts } from './alerts/Alerts';
+import { Nearby } from './nearby/Nearby';
+import { StopScreen } from './nearby/StopScreen';
 import { Planner } from './plan/Planner';
 import { AddTrip } from './trips/AddTrip';
 import { MyTrips } from './trips/MyTrips';
@@ -74,10 +76,6 @@ const FerryMap = lazy(() => import('./map/FerryMap'));
 const TramMap = lazy(() => import('./map/TramMap'));
 const LIVE_MAPS = { '/map/trains': TrainMap, '/map/buses': BusMap, '/map/ferries': FerryMap, '/map/trams': TramMap };
 
-const PLACEHOLDERS: Record<string, string> = {
-  '/': 'Your ride prompt, usual trip and closest stops will appear here.',
-};
-
 function About() {
   return (
     <section class="panel">
@@ -108,6 +106,8 @@ export function App() {
       ? 'What do you want to see?'
       : path === '/trips'
         ? 'My trips'
+        : path.startsWith('/stop/')
+        ? 'Departures'
         : path === '/trips/onboard'
           ? 'On board'
           : path === '/trips/add'
@@ -129,7 +129,7 @@ export function App() {
   return (
     <>
       <header class="bar">
-        {(inner || long !== null || tripsInner) && (
+        {(inner || long !== null || tripsInner || path.startsWith('/stop/')) && (
           <button type="button" class="back" onClick={goBack}>
             <span aria-hidden="true">‹</span> Back
           </button>
@@ -159,18 +159,15 @@ export function App() {
           <AddTrip />
         ) : path === '/search' ? (
           <Planner />
+        ) : path.startsWith('/stop/') ? (
+          <StopScreen key={path} id={path.slice('/stop/'.length)} />
         ) : (
           <>
-            {path === '/' && <InstallGuide />}
-            <section class="panel">
-              <p>{PLACEHOLDERS[path]}</p>
-              <p class="note">Not built yet.</p>
-            </section>
-            {path === '/' && (
-              <a class="row" href="#/about">
-                About and data credits <span aria-hidden="true">›</span>
-              </a>
-            )}
+            <InstallGuide />
+            <Nearby />
+            <a class="row" href="#/about">
+              About and data credits <span aria-hidden="true">›</span>
+            </a>
           </>
         )}
       </main>

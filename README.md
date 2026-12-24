@@ -75,7 +75,7 @@ For local work, `npm run dev` serves the app and `npx wrangler dev` runs the Wor
 - [x] Timetable processing
 - [x] Live train map
 - [x] Buses, ferries and trams
-- [ ] Stops, search and alerts (planner and alerts done)
+- [x] Stops, search and alerts
 - [ ] Guess my ride
 - [x] Saved trips, backup and restore
 - [x] Long distance timetables

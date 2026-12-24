@@ -766,3 +766,99 @@ input[type='time'] {
 .choices a.chip {
   border: 1px solid var(--secondary);
 }
+
+.stop-card {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.stop-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.board {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.board li {
+  border-top: 1px solid var(--primary);
+}
+
+.board a,
+.board > li > button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 60px;
+  padding: 0.5rem 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+  text-decoration: none;
+}
+
+.badge {
+  flex: none;
+  min-width: 3.5rem;
+  padding: 0.3rem 0.4rem;
+  border-radius: 8px;
+  background: var(--secondary);
+  text-align: center;
+}
+
+.badge.light {
+  background: var(--text);
+  color: var(--panel);
+  justify-self: start;
+}
+
+.where {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.mins {
+  flex: none;
+  font-size: 0.9rem;
+  text-align: right;
+}
+
+.mins strong,
+strong.mins {
+  font: 700 1.6rem 'Barlow Semi Condensed', system-ui, sans-serif;
+}
+
+.usual {
+  display: grid;
+  gap: 0.4rem;
+  padding: 1rem;
+  border-radius: 14px;
+  background: var(--primary);
+  text-decoration: none;
+}
+
+.usual-main {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.usual-when .mins strong {
+  font-size: 2.6rem;
+}
+
+.choices button.picked {
+  background: var(--text);
+  color: var(--panel);
+  font-weight: 600;
+}
