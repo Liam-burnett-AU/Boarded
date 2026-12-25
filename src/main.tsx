@@ -5,11 +5,8 @@ import '@fontsource/barlow-semi-condensed/latin-600.css';
 import '@fontsource/barlow-semi-condensed/latin-700.css';
 import './styles.css';
 import { App } from './app';
+import { registerWorker } from './update';
 
 render(<App />, document.getElementById('app')!);
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch((error: unknown) => {
-    console.warn('Offline support is unavailable', error);
-  });
-}
+if (import.meta.env.PROD) registerWorker();

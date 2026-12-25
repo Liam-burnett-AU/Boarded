@@ -4,17 +4,17 @@
 
 Boarded is a free, open source public transport app for South East Queensland. See live trains, buses, ferries and trams, find out which one you're on, and keep a private history of your trips.
 
-> **Status:** early development. The features below are planned and may not work yet.
+> **Status:** early but usable. Live maps, the trip planner, saved trips and alerts work. Guess my ride is not built yet.
 
 ## Why Boarded?
 
 Some transport apps show everything at once and slow your phone down. Others only show the lines. Boarded lets you choose what you want to see, then loads only that.
 
-## Planned features
+## Features
 
 * **Live map:** view trains, buses, ferries, trams or everything together
 * **Every stop:** choose a bus route to see its stops and live buses
-* **Guess my ride:** use your location to suggest which service you're on
+* **Guess my ride** (not built yet): use your location to suggest which service you're on
 * **Trip details:** next stops, arrival times, platforms and train numbers
 * **Plan a trip:** choose a start and finish, and see which services to take and where they are
 * **My trips:** save where and when you got on and off
@@ -34,11 +34,11 @@ Some transport apps show everything at once and slow your phone down. Others onl
 2. A Cloudflare Worker reads the live feeds and sends the app only what it needs.
 3. The app draws the map, matches your ride and stores your trips on your phone.
 
-**Planned tech:** TypeScript, Preact, Vite, MapLibre GL, Cloudflare Workers and IndexedDB.
+**Tech:** TypeScript, Preact, Vite, MapLibre GL, Cloudflare Workers and IndexedDB.
 
 ## Install on iPhone
 
-Once the website is live:
+The site is at <https://boarded.lbdevelopment.workers.dev>.
 
 1. Open it in Safari.
 2. Tap **Share**, then **Add to Home Screen**.

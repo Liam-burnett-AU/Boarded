@@ -49,6 +49,22 @@ function useOnline(): boolean {
   return online;
 }
 
+/** A newer version is ready: one tap, rather than closing and reopening twice. */
+function UpdateNotice() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const show = () => setReady(true);
+    window.addEventListener('boarded:updated', show);
+    return () => window.removeEventListener('boarded:updated', show);
+  }, []);
+  if (!ready) return null;
+  return (
+    <button type="button" class="update" onClick={() => location.reload()}>
+      A new version is ready. Tap to reload.
+    </button>
+  );
+}
+
 function InstallGuide() {
   const [open, setOpen] = useState(() => shouldShowInstallGuide(currentDevice()));
   if (!open) return null;
@@ -121,7 +137,13 @@ export function App() {
     return (
       <>
         <Live key={path} fallback={<p class="offline">Loading the map…</p>} />
+        {!online && (
+          <p class="offline floating" role="status">
+            <strong>No connection.</strong> Live positions are unavailable.
+          </p>
+        )}
         <Tabs current={tabPath} />
+        <UpdateNotice />
       </>
     );
   }
@@ -140,7 +162,7 @@ export function App() {
       <main>
         {!online && (
           <p class="offline" role="status">
-            <strong>No connection.</strong> Live information is unavailable.
+            <strong>No connection.</strong> Saved and timetable information may still show.
           </p>
         )}
         {path === '/about' ? (
@@ -173,6 +195,7 @@ export function App() {
       </main>
 
       {!inner && <Tabs current={tabPath} />}
+      <UpdateNotice />
     </>
   );
 }

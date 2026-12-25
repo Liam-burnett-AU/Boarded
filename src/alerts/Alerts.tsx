@@ -87,10 +87,10 @@ export function Alerts() {
     }
     return (
       <span class="keys">
-        {labels.slice(0, 8).map((label) => (
+        {labels.slice(0, 5).map((label) => (
           <span class="route-tag">{label}</span>
         ))}
-        {labels.length > 8 && <span class="secondary">and {labels.length - 8} more</span>}
+        {labels.length > 5 && <span class="secondary">and {labels.length - 5} more</span>}
       </span>
     );
   };

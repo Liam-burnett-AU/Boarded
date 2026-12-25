@@ -878,3 +878,37 @@ strong.mins {
   background: var(--panel);
   text-decoration: none;
 }
+
+/* the date stays on one line while route tags wrap */
+.alert .times-line > :last-child,
+.alert-line .times-line > :last-child {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* links on their own line are tap targets */
+.alert a,
+.panel > p > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.update {
+  position: fixed;
+  z-index: 5;
+  left: calc(0.75rem + var(--safe-left));
+  right: calc(0.75rem + var(--safe-right));
+  bottom: calc(68px + var(--safe-bottom));
+  border: 2px solid var(--text);
+  font-weight: 600;
+}
+
+.offline.floating {
+  position: fixed;
+  z-index: 4;
+  left: calc(0.75rem + var(--safe-left));
+  right: calc(0.75rem + var(--safe-right));
+  top: calc(4rem + var(--safe-top));
+}

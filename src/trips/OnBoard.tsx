@@ -4,6 +4,7 @@ import type { Vehicle, VehiclesResponse } from '../live/types';
 import { delayText } from '../live/motion';
 import { endTime, finishTrip, localIso, MODE_NAMES, type Trip } from './model';
 import { activeTrip, tripStore } from './store';
+import { useWakeLock } from './wake';
 
 const clock = (iso: string) => iso.slice(11, 16);
 
@@ -14,6 +15,8 @@ export function OnBoard() {
   const [finishing, setFinishing] = useState(false);
   const [vehicle, setVehicle] = useState<Vehicle>();
   const [now, setNow] = useState(Date.now());
+  const [stillOn, setStillOn] = useState(false);
+  const wake = useWakeLock();
 
   useEffect(() => {
     activeTrip().then((t) => {
@@ -22,6 +25,17 @@ export function OnBoard() {
       const last = (t?.calls?.length ?? 1) - 1;
       setOff(wanted >= 0 && wanted <= last ? wanted : last);
     }, () => setTrip(null));
+  }, []);
+
+  // the phone cannot track you when locked, so look at the time again on return
+  useEffect(() => {
+    const check = () => !document.hidden && (setNow(Date.now()), setStillOn(false));
+    document.addEventListener('visibilitychange', check);
+    const timer = window.setInterval(() => setNow(Date.now()), 20_000);
+    return () => {
+      document.removeEventListener('visibilitychange', check);
+      window.clearInterval(timer);
+    };
   }, []);
 
   useEffect(() => {
@@ -74,8 +88,32 @@ export function OnBoard() {
     location.hash = '#/trips';
   }
 
+  const overdue = now > arrives + 3 * 60_000 && !stillOn && !finishing;
+
   return (
     <>
+      {overdue && (
+        <section class="panel install" role="alert">
+          <p>
+            <strong>Did you get off?</strong> You were due at {stop.stopName} at {clock(localIso(arrives, 'Australia/Brisbane'))}.
+          </p>
+          <div class="choices">
+            <button
+              type="button"
+              onClick={() => {
+                // most likely you left at the time you were due, not just now
+                setTime(clock(localIso(arrives, 'Australia/Brisbane')));
+                setFinishing(true);
+              }}
+            >
+              Yes, save the trip
+            </button>
+            <button type="button" onClick={() => setStillOn(true)}>
+              Still on board
+            </button>
+          </div>
+        </section>
+      )}
       <h2>
         {MODE_NAMES[trip.mode]} {trip.vehicleLabel}
       </h2>
@@ -106,6 +144,16 @@ export function OnBoard() {
       <p class="secondary">
         Got on at {trip.board.stopName} at {clock(trip.board.time)}
       </p>
+      {wake.supported && (
+        <>
+          <button type="button" aria-pressed={wake.wanted} onClick={() => wake.setWanted(!wake.wanted)}>
+            {wake.wanted ? 'Screen staying on ✓' : 'Keep the screen on'}
+          </button>
+          <p class="secondary">
+            {wake.refused ? 'Your phone would not allow it just now.' : 'Keeping the screen on uses more battery.'}
+          </p>
+        </>
+      )}
       {finishing ? (
         <div class="panel picker">
           <label>
