@@ -79,6 +79,7 @@ For local work, `npm run dev` serves the app and `npx wrangler dev` runs the Wor
 - [ ] Guess my ride
 - [x] Saved trips, backup and restore
 - [x] Long distance timetables
+- [x] iPhone polish: offline, updates and screen lock
 - [ ] Automatic get off detection (may need a native app)
 - [ ] More of Australia
 
