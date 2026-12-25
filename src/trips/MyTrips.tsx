@@ -3,6 +3,7 @@ import { addDays, localNow } from '../timetable/time';
 import {
   MODE_NAMES, monthStats, newestFirst, readBackup, toBackup, toCsv, tripSeconds, type Trip,
 } from './model';
+import { give } from './give';
 import { Planned } from './Planned';
 import { restore, tripStore } from './store';
 
@@ -15,25 +16,6 @@ const duration = (seconds: number) => {
   const minutes = Math.round(seconds / 60);
   return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 };
-
-/** Hands the file to the share sheet on a phone, or downloads it. */
-async function give(name: string, text: string, type: string): Promise<boolean> {
-  const file = new File([text], name, { type });
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file] });
-      return true;
-    } catch {
-      return false; // closed without saving
-    }
-  }
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(file);
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
-  return true;
-}
 
 export function MyTrips() {
   const [trips, setTrips] = useState<Trip[]>();
@@ -134,6 +116,9 @@ export function MyTrips() {
         </div>
       </section>
       <Planned onTaken={refresh} />
+      <a class="row" href="#/guess">
+        What am I on? <span aria-hidden="true">›</span>
+      </a>
       <a class="row" href="#/trips/add">
         Add a trip yourself <span aria-hidden="true">›</span>
       </a>

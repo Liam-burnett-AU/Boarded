@@ -132,6 +132,12 @@ export function Nearby() {
           <span aria-hidden="true">›</span>
         </a>
       )}
+      {!active && (
+        <a class="ride-prompt" href="#/guess">
+          <strong>On board something?</strong>
+          <span>Check ›</span>
+        </a>
+      )}
       {/* every platform of a saved stop counts */}
       <HomeAlerts trips={trips} stopIds={kept.flatMap((g) => g.ids)} />
       {usual && groups && <UsualCard usual={usual} groups={groups} />}

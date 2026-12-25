@@ -912,3 +912,22 @@ strong.mins {
   right: calc(0.75rem + var(--safe-right));
   top: calc(4rem + var(--safe-top));
 }
+
+.ride-prompt {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 52px;
+  padding: 0.75rem 1rem;
+  border-radius: 14px;
+  background: var(--text);
+  color: var(--panel);
+  text-decoration: none;
+}
+
+progress {
+  width: 100%;
+  height: 0.75rem;
+  margin-top: 0.75rem;
+  accent-color: #45c6ee;
+}

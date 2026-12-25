@@ -20,7 +20,7 @@ export interface Service {
 const ZONE = 'Australia/Brisbane';
 const INSTALL_SEEN = 'boarded:install-before-trips';
 
-export function StartTrip({ service }: { service: Service }) {
+export function StartTrip({ service, label = 'I’m on this' }: { service: Service; label?: string }) {
   const [step, setStep] = useState<'closed' | 'install' | 'form' | 'busy'>('closed');
   const [on, setOn] = useState(service.from);
   const [off, setOff] = useState(service.calls.length - 1);
@@ -85,7 +85,7 @@ export function StartTrip({ service }: { service: Service }) {
   if (step === 'closed') {
     return (
       <button type="button" class="wide" onClick={begin}>
-        I’m on this
+        {label}
       </button>
     );
   }

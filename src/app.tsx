@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { lazy } from './lazy';
 import { Chooser } from './map/Chooser';
 import { Alerts } from './alerts/Alerts';
+import { Guess } from './guess/Guess';
 import { Nearby } from './nearby/Nearby';
 import { StopScreen } from './nearby/StopScreen';
 import { Planner } from './plan/Planner';
@@ -122,6 +123,8 @@ export function App() {
       ? 'What do you want to see?'
       : path === '/trips'
         ? 'My trips'
+        : path === '/guess'
+        ? 'Guess my ride'
         : path.startsWith('/stop/')
         ? 'Departures'
         : path === '/trips/onboard'
@@ -151,7 +154,7 @@ export function App() {
   return (
     <>
       <header class="bar">
-        {(inner || long !== null || tripsInner || path.startsWith('/stop/')) && (
+        {(inner || long !== null || tripsInner || path === '/guess' || path.startsWith('/stop/')) && (
           <button type="button" class="back" onClick={goBack}>
             <span aria-hidden="true">‹</span> Back
           </button>
@@ -181,6 +184,8 @@ export function App() {
           <AddTrip />
         ) : path === '/search' ? (
           <Planner />
+        ) : path === '/guess' ? (
+          <Guess />
         ) : path.startsWith('/stop/') ? (
           <StopScreen key={path} id={path.slice('/stop/'.length)} />
         ) : (
