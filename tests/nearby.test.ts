@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { homeAlerts } from '../src/nearby/alerts';
 import { arrivals } from '../src/nearby/arrivals';
 import { usualTrip } from '../src/nearby/saved';
 import { closest, groupStops } from '../src/nearby/stops';
@@ -59,5 +60,29 @@ describe('the usual trip', () => {
   it('needs the same route from the same place twice', () => {
     expect(usualTrip([trip('M2', 'cc')])).toBeUndefined();
     expect(usualTrip([trip('333', 'x'), trip('M2', 'cc'), trip('M2', 'cc')])).toMatchObject({ route: 'M2', fromId: 'cc' });
+  });
+});
+
+describe('alerts on the home screen', () => {
+  const alert = (title: string, routes: string[], stops: string[] = [], from = 0) => ({
+    id: title, title, text: '', url: '', effect: 8, routes, stops, periods: from ? [[from, 0] as [number, number]] : [],
+  });
+  const now = 1_000_000;
+
+  it('shows my routes and stops, soon or now, with my stops first', () => {
+    const found = homeAlerts(
+      [
+        alert('333 delays', ['seq:333-5']),
+        alert('Weekend track work', ['seq:BRCL-5'], [], now + 86_400),
+        alert('Next month', ['seq:333-5'], [], now + 30 * 86_400),
+        alert('Elsewhere Street temporary stop closure', ['seq:333-5'], ['seq:other']),
+        alert('My Street temporary stop closure', [], ['seq:mine']),
+        alert('Someone else', ['seq:999-1']),
+      ],
+      new Set(['333', 'cleveland']),
+      new Set(['seq:mine']),
+      now,
+    );
+    expect(found.map((a) => a.title)).toEqual(['My Street temporary stop closure', '333 delays', 'Weekend track work']);
   });
 });

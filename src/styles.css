@@ -862,3 +862,19 @@ strong.mins {
   color: var(--panel);
   font-weight: 600;
 }
+
+.home-alerts {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.alert-line {
+  display: grid;
+  gap: 0.3rem;
+  min-height: 44px;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--warn);
+  border-radius: 14px;
+  background: var(--panel);
+  text-decoration: none;
+}

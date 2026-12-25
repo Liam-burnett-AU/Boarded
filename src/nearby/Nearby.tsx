@@ -6,6 +6,7 @@ import type { PlanStops } from '../timetable/planfile';
 import { localNow } from '../timetable/time';
 import type { Trip } from '../trips/model';
 import { tripStore } from '../trips/store';
+import { HomeAlerts } from './HomeAlerts';
 import { RowBody, When } from './Row';
 import { savedStops, usualTrip, type Usual } from './saved';
 import { closest, groupStops, type StopGroup } from './stops';
@@ -131,6 +132,8 @@ export function Nearby() {
           <span aria-hidden="true">›</span>
         </a>
       )}
+      {/* every platform of a saved stop counts */}
+      <HomeAlerts trips={trips} stopIds={kept.flatMap((g) => g.ids)} />
       {usual && groups && <UsualCard usual={usual} groups={groups} />}
       {kept.map((g) => (
         <StopCard key={g.ids[0]} group={g} here={here} />

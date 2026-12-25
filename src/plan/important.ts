@@ -7,7 +7,7 @@ import type { Journey } from './raptor.ts';
 const SERIOUS_EFFECTS = new Set([1, 2, 4]);
 const SERIOUS = /clos|cancel|replac|suspend|track ?work|no (train|bus|ferry|tram|service)|not (stopping|running)|detour|disrupt/i;
 /** wording about one stop or station, which only matters if you use it */
-const ONE_PLACE = /(stop|station|terminal|wharf)\b.{0,40}\b(clos|mov|relocat)|temporary stop/i;
+export const ONE_PLACE = /(stop|station|terminal|wharf)\b.{0,40}\b(clos|mov|relocat)|temporary stop/i;
 /** a single late running service: the live delay already shows that */
 const LATE = /delayed (up to|by)|running late/i;
 
