@@ -98,7 +98,10 @@ export function tripStops(index: LiveIndex, tripIds: string[], updates: Uint8Arr
 /** Alerts that are still to finish, with region prefixed IDs. */
 export function currentAlerts(region: string, feed: Uint8Array, now: number): Alert[] {
   const id = (raw: string) => `${region}:${raw}`;
+  const seen = new Set<string>();
   return alerts(feed)
+    // regions number their own alerts, and can repeat a statewide one
+    .filter((a) => !seen.has(`${a.id}|${a.title}`) && Boolean(seen.add(`${a.id}|${a.title}`)))
     .filter((a) => !a.periods.length || a.periods.some(([, end]) => !end || end > now))
     .map((a) => ({
       ...a,

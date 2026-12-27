@@ -1,7 +1,7 @@
 /** The scheduled departure board for one stop, built from the small files. */
 import {
   BLOCK_SECONDS,
-  fileName,
+  fileName, stopGroup,
   type DepartureList,
   type Manifest,
   type Services,
@@ -70,10 +70,16 @@ export async function board(
     }
   }
 
-  const stop = await load<StopFile>(`stops/${fileName(id)}.json`);
-  await addStop(stop);
-  for (const child of stop.children ?? []) {
-    await addStop(await load<StopFile>(`stops/${fileName(child)}.json`));
+  async function read(stopId: string): Promise<StopFile> {
+    const group = stopGroup(stopId);
+    if (!group) return load<StopFile>(`stops/${fileName(stopId)}.json`);
+    const found = (await load<Record<string, StopFile>>(`stops/g/${group}.json`))[fileName(stopId)];
+    if (!found) throw new Error(`Unknown stop ${stopId}`);
+    return found;
   }
+
+  const stop = await read(id);
+  await addStop(stop);
+  for (const child of stop.children ?? []) await addStop(await read(child));
   return entries.sort((a, b) => a.time - b.time);
 }

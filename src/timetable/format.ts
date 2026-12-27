@@ -70,3 +70,11 @@ export function fileName(id: string): string {
   const raw = id.slice(id.indexOf(':') + 1);
   return raw.replace(/[^A-Za-z0-9_-]/g, (c) => `~${c.charCodeAt(0).toString(16)}`);
 }
+
+/**
+ * Regional stops are filed a hundred to a file, keyed by fileName, to stay
+ * within the host's limit on files. TransLink numbers them from 700000.
+ */
+export function stopGroup(id: string): string | null {
+  return /^[a-z]+:([789]\d{3})\d{2}$/.exec(id)?.[1] ?? null;
+}

@@ -42,7 +42,7 @@ async function search(text: string): Promise<Choice[]> {
 
   const routes = (await load<RouteList>('routelist.json'))
     .filter((r) => r[1].toLowerCase() === wanted || (wanted.length >= 2 && r[1].toLowerCase().startsWith(wanted)))
-    .slice(0, 4);
+    .slice(0, 12);
   if (!routes.length) return trains;
   const services = await load<Services>('services.json');
   const { date, seconds } = localNow(ZONE);

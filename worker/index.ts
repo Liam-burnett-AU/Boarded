@@ -1,4 +1,5 @@
 import type { AlertsResponse, LiveIndex, TripResponse, UpdatesResponse, VehiclesResponse } from '../src/live/types.ts';
+import regions from '../regions.json' with { type: 'json' };
 import { counts, currentAlerts, trains, tripStops, vehiclesOf, type RouteMode } from './live.ts';
 
 interface Env {
@@ -11,6 +12,10 @@ interface Context {
 // each data source gets an entry here; a second region adds its own
 const FEEDS: Record<string, string> = {
   seq: 'https://gtfsrt.api.translink.com.au/api/realtime/SEQ',
+};
+// regional cities share the seq timetable files, so their live feeds are added to its own
+const EXTRA: Record<string, string[]> = {
+  seq: Object.keys(regions).map((code) => `https://gtfsrt.api.translink.com.au/api/realtime/${code}`),
 };
 const CACHE_SECONDS = 10;
 
@@ -27,15 +32,35 @@ async function feed(url: string): Promise<Uint8Array> {
   return new Uint8Array(await response.arrayBuffer());
 }
 
+/**
+ * One feed for every region. Protocol buffer messages joined end to end read as
+ * one. A regional feed that fails is left out; the main one must answer.
+ */
+async function everywhere(source: string, kind: string): Promise<Uint8Array> {
+  const region = Object.keys(FEEDS).find((key) => FEEDS[key] === source)!;
+  const [main, others] = await Promise.all([
+    feed(`${source}/${kind}`),
+    Promise.allSettled((EXTRA[region] ?? []).map((url) => feed(`${url}/${kind}`))),
+  ]);
+  const parts = [main, ...others.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))];
+  const joined = new Uint8Array(parts.reduce((total, p) => total + p.length, 0));
+  let at = 0;
+  for (const part of parts) {
+    joined.set(part, at);
+    at += part.length;
+  }
+  return joined;
+}
+
 const now = () => Math.floor(Date.now() / 1000);
 
 async function trip(index: LiveIndex, source: string, tripId: string): Promise<TripResponse> {
-  const found = tripStops(index, [tripId], await feed(`${source}/TripUpdates`));
+  const found = tripStops(index, [tripId], await everywhere(source, 'TripUpdates'));
   return { generatedAt: now(), stops: found[tripId]! };
 }
 
 async function updates(index: LiveIndex, source: string, tripIds: string[]): Promise<UpdatesResponse> {
-  return { generatedAt: now(), trips: tripStops(index, tripIds, await feed(`${source}/TripUpdates`)) };
+  return { generatedAt: now(), trips: tripStops(index, tripIds, await everywhere(source, 'TripUpdates')) };
 }
 
 async function vehicles(index: LiveIndex, source: string): Promise<VehiclesResponse> {
@@ -57,7 +82,7 @@ async function alerts(url: URL, region: string, ctx: Context): Promise<Response>
   const cached = await cache.match(key);
   if (cached) return cached;
   try {
-    const list = currentAlerts(region, await feed(`${FEEDS[region]}/Alerts`), now());
+    const list = currentAlerts(region, await everywhere(FEEDS[region]!, 'Alerts'), now());
     const body: AlertsResponse = { generatedAt: now(), alerts: list };
     const response = json(body, 200, 60);
     ctx.waitUntil(cache.put(key, response.clone()));
@@ -113,14 +138,14 @@ export default {
         : mode === 'train'
           ? await vehicles(index, source)
           : mode === 'counts'
-            ? counts(index, await feed(`${source}/VehiclePositions`))
+            ? counts(index, await everywhere(source, 'VehiclePositions'))
             : {
                 generatedAt: now(),
                 timeZone: index.timeZone,
                 vehicles: vehiclesOf(
                   index,
                   mode as RouteMode,
-                  await feed(`${source}/VehiclePositions`),
+                  await everywhere(source, 'VehiclePositions'),
                   routeId,
                 ),
               };

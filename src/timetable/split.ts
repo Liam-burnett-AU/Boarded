@@ -2,6 +2,7 @@
 import {
   BLOCK_SECONDS,
   fileName,
+  stopGroup,
   type Departure,
   type DepartureList,
   type RouteFile,
@@ -386,6 +387,16 @@ export async function split(options: SplitOptions) {
     };
   }
 
+  const groups = new Map<string, Record<string, StopFile>>();
+  /** A file of its own, or a place in its group's file. */
+  function writeStop(file: StopFile): void {
+    const group = stopGroup(file.id);
+    if (!group) return write(`stops/${fileName(file.id)}.json`, file);
+    let files = groups.get(group);
+    if (!files) groups.set(group, (files = {}));
+    files[fileName(file.id)] = file;
+  }
+
   for (const stop of stops.values()) {
     const id = stop.stop_id!;
     const rows = (byStop.get(id) ?? []).sort((a, b) => a.time - b.time);
@@ -394,15 +405,17 @@ export async function split(options: SplitOptions) {
     if (platforms) file.children = platforms;
 
     if (rows.length <= blockAbove) {
-      write(`stops/${fileName(file.id)}.json`, { ...file, ...departureList(rows) });
+      writeStop({ ...file, ...departureList(rows) });
       continue;
     }
     const blocks = Map.groupBy(rows, (r) => Math.floor(r.time / BLOCK_SECONDS));
-    write(`stops/${fileName(file.id)}.json`, { ...file, blocks: [...blocks.keys()] });
+    writeStop({ ...file, blocks: [...blocks.keys()] });
     for (const [block, list] of blocks) {
       write(`stops/${fileName(file.id)}/${block}.json`, departureList(list));
     }
   }
+
+  for (const [group, files] of groups) write(`stops/g/${group}.json`, files);
 
   return { stops: stops.size, routes: byRoute.size, trips: trips.size };
 }
