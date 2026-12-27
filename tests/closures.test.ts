@@ -78,8 +78,20 @@ describe('painting the rail map', () => {
     expect(hops.map((h) => h[0])).toEqual([['Beenleigh', 'Gold Coast'], ['Beenleigh', 'Gold Coast']]);
   });
 
+  it('paints only the part with no trains, or the whole line if the timetable has not changed', () => {
+    const shut = { places: new Set<string>(), lines: new Set(['Cleveland']), routes: new Set<string>() };
+    // a shuttle still runs on the outer stretch, c2 to c1
+    const outer = hops.findIndex((h) => h[0].join() === 'Cleveland');
+    const flags = hops.map((_, i) => (i === outer ? '1' : '0')).join('');
+    const part = closedRail({ ...rail, days: { d: { hops: flags, stations: '10000' } } }, shut, 'd');
+    expect(part.tracks).toHaveLength(1);
+    expect(part.stations.map((s) => s[4])).toEqual(['c1']);
+    const old = closedRail({ ...rail, days: { d: { hops: '1'.repeat(hops.length), stations: '11111' } } }, shut, 'd');
+    expect(old.tracks).toHaveLength(2);
+  });
+
   it('paints only the closed branch, keeping the shared city station open', () => {
-    const red = closedRail(rail, { places: new Set(), lines: new Set(['Cleveland']), routes: new Set() });
+    const red = closedRail(rail, { places: new Set(), lines: new Set(['Cleveland']), routes: new Set() }, '20261228');
     expect(red.tracks).toHaveLength(2);
     expect(red.stations.map((s) => s[4])).toEqual(['c2', 'c1']);
   });

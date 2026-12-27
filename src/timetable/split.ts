@@ -16,7 +16,7 @@ import { routeMap } from './routemap.ts';
 import { cellOf } from './cells.ts';
 import { cutHops, lineHops, railMap, type Platform } from './rail.ts';
 import { planFiles } from './planfile.ts';
-import { localNow, parseGtfsTime } from './time.ts';
+import { addDays, localNow, parseGtfsTime, runsOn } from './time.ts';
 
 export type Row = Record<string, string>;
 
@@ -286,13 +286,31 @@ export async function split(options: SplitOptions) {
       if (before === 'Train') return [];
       return file.patterns.map((pattern) => {
         const calls = pattern.stops.map((s) => reach.stops[s]!);
-        return { stations: calls.map((c) => c[0]), city: calls.findIndex((c) => c[1] === 'Central'), before: before!, after: after! };
+        const index = file.patterns.indexOf(pattern);
+        return {
+          stations: calls.map((c) => c[0]),
+          city: calls.findIndex((c) => c[1] === 'Central'),
+          before: before!,
+          after: after!,
+          services: [...new Set(file.trips.filter((t) => file.profiles[t[2]]!.pattern === index).map((t) => t[1]))],
+        };
       });
     });
-  write('rail.json', {
-    ...railMap(lines, platforms, ends, region),
-    ...lineHops(runs, (a, b) => reach.hops[`${a}>${b}`]),
-  });
+  const drawn = railMap(lines, platforms, ends, region);
+  const { hops, served, hopServices, stationServices } = lineHops(runs, (a, b) => reach.hops[`${a}>${b}`]);
+  // so a part closed line can be told from the part still running
+  const days: Record<string, { hops: string; stations: string }> = {};
+  const from = localNow(options.timeZone, new Date(options.builtAt)).date;
+  for (let i = -1; i < 8; i++) {
+    const date = addDays(from, i);
+    const flags = (sets: Set<string>[]) =>
+      sets.map((set) => ([...set].some((id) => runsOn(services[id]!, date)) ? '1' : '0')).join('');
+    days[date] = {
+      hops: flags(hopServices),
+      stations: flags(drawn.stations.map((s) => stationServices.get(s[4]) ?? new Set())),
+    };
+  }
+  write('rail.json', { ...drawn, hops, served, days });
 
   const served = new Map<string, Set<string>>();
   for (const [routeId, { file }] of byRoute) {

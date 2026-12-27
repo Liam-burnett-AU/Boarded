@@ -63,12 +63,31 @@ export function closures(alerts: Alert[], now: number, stationNames: Map<string,
   return found;
 }
 
-/** The track and stations to paint on the train map. */
-export function closedRail(rail: RailMap, shut: Closures) {
+/**
+ * The track and stations to paint on the train map. Alerts name whole lines, so
+ * where the timetable still has trains on part of one, only the rest is painted.
+ */
+export function closedRail(rail: RailMap, shut: Closures, date: string) {
   const all = (lines: string[]) => lines.length > 0 && lines.every((line) => shut.lines.has(line));
+  const running = rail.days?.[date];
+
+  /** Of what is on a closed line, keeps what has no train; all of it if every part does. */
+  function without<T>(items: T[], linesOf: (item: T) => string[], hasTrain: (i: number) => boolean): Set<number> {
+    const chosen = new Set<number>();
+    for (const line of shut.lines) {
+      const mine = items.flatMap((item, i) => (all(linesOf(item)) && linesOf(item).includes(line) ? [i] : []));
+      const empty = mine.filter((i) => !hasTrain(i));
+      // nothing empty means the timetable has not caught up: trust the alert
+      for (const i of empty.length ? empty : mine) chosen.add(i);
+    }
+    return chosen;
+  }
+
+  const tracks = without(rail.hops, (h) => h[0], (i) => running?.hops[i] === '1');
+  const stations = without(rail.stations, (s) => rail.served[s[4]] ?? [], (i) => running?.stations[i] === '1');
   return {
     // shared track stays its own colour while any line on it still runs
-    tracks: rail.hops.filter(([lines]) => all(lines)).map(([, path]) => path),
-    stations: rail.stations.filter((s) => shut.places.has(s[4]) || all(rail.served[s[4]] ?? [])),
+    tracks: rail.hops.filter((_, i) => tracks.has(i)).map(([, path]) => path),
+    stations: rail.stations.filter((s, i) => shut.places.has(s[4]) || stations.has(i)),
   };
 }

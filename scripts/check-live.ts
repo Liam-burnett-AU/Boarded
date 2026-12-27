@@ -161,7 +161,7 @@ console.log(`::notice title=alerts::${JSON.stringify({
   sample: alertList.filter((a) => a.routes.length).slice(0, 3).map((a) => `${a.title} [${labelsOf(a).slice(0, 4)}]`),
 })}`);
 const shut = closures(alertList, Date.now() / 1000, new Map(map.stations.map((s) => [s[4], s[0]])));
-const painted = closedRail(map, shut);
+const painted = closedRail(map, shut, localNow(index.timeZone).date);
 console.log(`::notice title=closures::${JSON.stringify({
   lines: [...shut.lines],
   places: shut.places.size,

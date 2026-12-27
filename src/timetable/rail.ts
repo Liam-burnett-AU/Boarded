@@ -219,7 +219,7 @@ export function railMap(
   const central = platforms.filter((p) => p.name === 'Central');
   const city: Point | undefined = central[0]?.at;
   const map: RailMap = {
-    lines: colourLines(shapes, city), stations: [], platforms: [], outlines: [], hops: [], served: {},
+    lines: colourLines(shapes, city), stations: [], platforms: [], outlines: [], hops: [], served: {}, days: {},
   };
   for (const [station, list] of Map.groupBy(platforms, (p) => p.station)) {
     const middle: Point = [
@@ -259,9 +259,17 @@ export function cutHops(shape: Point[], stops: Point[]): Point[][] {
  * through train belongs to one line before the city and another after it.
  */
 export function lineHops(
-  runs: { stations: string[]; city: number; before: string; after: string }[],
+  runs: { stations: string[]; city: number; before: string; after: string; services?: string[] }[],
   path: (from: string, to: string) => Point[] | undefined,
-): { hops: RailMap['hops']; served: RailMap['served'] } {
+): {
+  hops: RailMap['hops'];
+  served: RailMap['served'];
+  /** which services run over each hop, and call at each station */
+  hopServices: Set<string>[];
+  stationServices: Map<string, Set<string>>;
+} {
+  const trackServices = new Map<string, Set<string>>();
+  const stationServices = new Map<string, Set<string>>();
   const pairKey = (a: string, b: string) => (a < b ? `${a}>${b}` : `${b}>${a}`);
   // the longest way anything stops its way from one station to another
   const between = new Map<string, string[]>();
@@ -279,25 +287,32 @@ export function lineHops(
   const add = (map: Map<string, Set<string>>, key: string, line: string) =>
     map.set(key, (map.get(key) ?? new Set()).add(line));
   /** An express runs over the stopping track, so its line is counted on each part. */
-  function ride(a: string, b: string, line: string, depth = 0): void {
+  function ride(a: string, b: string, line: string, services: string[], depth = 0): void {
     const way = between.get(pairKey(a, b));
-    if (!way || depth > 4) return void add(pairs, pairKey(a, b), line);
-    for (let i = 1; i < way.length; i++) ride(way[i - 1]!, way[i]!, line, depth + 1);
+    if (!way || depth > 4) {
+      for (const service of services) add(trackServices, pairKey(a, b), service);
+      return void add(pairs, pairKey(a, b), line);
+    }
+    for (let i = 1; i < way.length; i++) ride(way[i - 1]!, way[i]!, line, services, depth + 1);
   }
-  for (const { stations, city, before, after } of runs) {
+  for (const { stations, city, before, after, services = [] } of runs) {
     for (const [i, station] of stations.entries()) {
       // the city station is on both
       if (city < 0 || i <= city) add(served, station, before);
       if (city < 0 || i >= city) add(served, station, after);
-      if (i) ride(stations[i - 1]!, station, city < 0 || i <= city ? before : after);
+      for (const service of services) add(stationServices, station, service);
+      if (i) ride(stations[i - 1]!, station, city < 0 || i <= city ? before : after, services);
     }
   }
 
   const hops: RailMap['hops'] = [];
+  const hopServices: Set<string>[] = [];
   for (const [key, lines] of pairs) {
     const [a, b] = key.split('>') as [string, string];
     const found = path(a, b) ?? path(b, a);
-    if (found) hops.push([[...lines].sort(), found]);
+    if (!found) continue;
+    hops.push([[...lines].sort(), found]);
+    hopServices.push(trackServices.get(key) ?? new Set());
   }
-  return { hops, served: Object.fromEntries([...served].map(([s, lines]) => [s, [...lines].sort()])) };
+  return { hops, hopServices, stationServices, served: Object.fromEntries([...served].map(([s, lines]) => [s, [...lines].sort()])) };
 }

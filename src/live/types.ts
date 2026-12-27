@@ -55,6 +55,8 @@ export interface RailMap {
   hops: [string[], [number, number][]][];
   /** station ID to the lines that call there */
   served: Record<string, string[]>;
+  /** by date, "1" for each of `hops` and `stations` that has a train timetabled */
+  days: Record<string, { hops: string; stations: string }>;
 }
 
 /** data/<region>/reach.json: what is needed to show where a station's trains go. */

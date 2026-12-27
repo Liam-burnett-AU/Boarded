@@ -1,6 +1,7 @@
 import type { Feature, GeoJsonProperties } from 'geojson';
 import type { ExpressionSpecification, GeoJSONSource, Map as MapLibre } from 'maplibre-gl';
 import type { RailMap } from '../live/types';
+import { localNow } from '../timetable/time';
 import { closedRail, type Closures } from './closures';
 
 let loading: Promise<RailMap> | undefined;
@@ -135,7 +136,7 @@ const RED = '#ff2a2a';
 
 /** Paints what is shut red, striped so it cannot be mistaken for a red line. */
 export function showClosures(map: MapLibre, rail: RailMap, shut: Closures) {
-  const { tracks, stations } = closedRail(rail, shut);
+  const { tracks, stations } = closedRail(rail, shut, localNow('Australia/Brisbane').date);
   const data = {
     type: 'FeatureCollection' as const,
     features: [
