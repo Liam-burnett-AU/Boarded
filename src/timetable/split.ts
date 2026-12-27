@@ -10,11 +10,11 @@ import {
   type ShapeFile,
   type StopFile,
 } from './format.ts';
-import { OTHER, routeColours } from '../live/lines.ts';
+import { lineName, OTHER, routeColours } from '../live/lines.ts';
 import type { BusStopCell, LiveIndex, Reach, RouteList } from '../live/types.ts';
 import { routeMap } from './routemap.ts';
 import { cellOf } from './cells.ts';
-import { cutHops, railMap, type Platform } from './rail.ts';
+import { cutHops, lineHops, railMap, type Platform } from './rail.ts';
 import { planFiles } from './planfile.ts';
 import { localNow, parseGtfsTime } from './time.ts';
 
@@ -257,7 +257,6 @@ export async function split(options: SplitOptions) {
       .map(([, lat, lon]): [number, number] => [lon, lat]),
   }));
   write('live.json', live);
-  write('rail.json', railMap(lines, platforms, ends, region));
 
   const reach: Reach = { stops: {}, hops: {} };
   for (const p of platforms) reach.stops[prefix(p.id)] = [prefix(p.station), p.name, p.platform];
@@ -278,6 +277,22 @@ export async function split(options: SplitOptions) {
     }
   }
   write('reach.json', reach);
+
+  const runs = [...byRoute]
+    .filter(([routeId]) => live.routes[routeId] === RAIL)
+    .flatMap(([routeId, { file }]) => {
+      const [before, after] = [true, false].map((b) => lineName(routeId, b).replace(/ line$/, ''));
+      // city only services have no line of their own
+      if (before === 'Train') return [];
+      return file.patterns.map((pattern) => {
+        const calls = pattern.stops.map((s) => reach.stops[s]!);
+        return { stations: calls.map((c) => c[0]), city: calls.findIndex((c) => c[1] === 'Central'), before: before!, after: after! };
+      });
+    });
+  write('rail.json', {
+    ...railMap(lines, platforms, ends, region),
+    ...lineHops(runs, (a, b) => reach.hops[`${a}>${b}`]),
+  });
 
   const served = new Map<string, Set<string>>();
   for (const [routeId, { file }] of byRoute) {

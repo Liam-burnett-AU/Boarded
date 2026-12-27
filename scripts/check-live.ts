@@ -7,6 +7,7 @@ import type { PlanDay, PlanStops } from '../src/timetable/planfile.ts';
 import { join } from 'node:path';
 import type { BusStopCell, LiveIndex, RailMap, Reach, RouteList, RouteMapFile } from '../src/live/types.ts';
 import { isNow, labelsOf } from '../src/alerts/match.ts';
+import { closedRail, closures } from '../src/map/closures.ts';
 import { continuesTo, lineName } from '../src/live/lines.ts';
 import { reachable, scheduledStops } from '../src/map/journeys.ts';
 import { board } from '../src/timetable/board.ts';
@@ -153,6 +154,15 @@ console.log(`::notice title=alerts::${JSON.stringify({
   withRoutes: alertList.filter((a) => a.routes.length).length,
   happeningNow: alertList.filter((a) => isNow(a, Date.now() / 1000)).length,
   sample: alertList.filter((a) => a.routes.length).slice(0, 3).map((a) => `${a.title} [${labelsOf(a).slice(0, 4)}]`),
+})}`);
+const shut = closures(alertList, Date.now() / 1000, new Map(map.stations.map((s) => [s[4], s[0]])));
+const painted = closedRail(map, shut);
+console.log(`::notice title=closures::${JSON.stringify({
+  lines: [...shut.lines],
+  places: shut.places.size,
+  redStretches: painted.tracks.length,
+  redStations: painted.stations.map((s) => s[0]),
+  allStretches: map.hops.length,
 })}`);
 console.log(`::notice title=station::${JSON.stringify({
   stopListsFound: `${listed}/${list.length}`,

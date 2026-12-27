@@ -976,3 +976,12 @@ progress {
   flex: 1;
   text-align: left;
 }
+
+.shut {
+  color: #ff8080;
+  font-weight: 600;
+}
+
+.swatch.closed {
+  background: repeating-linear-gradient(90deg, #ff2a2a 0 6px, #0b0c1e 6px 9px);
+}

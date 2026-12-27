@@ -9,6 +9,7 @@ import { load, loadRoute } from './data';
 import type { StopNames } from './journeys';
 import { StopPanel } from './StopPanel';
 import { TripPanel } from './TripPanel';
+import { useClosures } from './useClosures';
 import { useEstimates } from './useEstimates';
 import { useLive } from './useLive';
 import { BoardButton } from '../trips/BoardButton';
@@ -78,6 +79,7 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
   // replacement buses have no live position, so the timetable stands in
   const estimates = useEstimates(mode === 'bus' ? routes : [], wanted);
   const shown = data && { ...data, vehicles: [...data.vehicles, ...estimates] };
+  const shut = useClosures();
 
   const numbers = useRef(new Map<string, string>());
   numbers.current = new Map(routes.map((r) => [r[0], r[1]]));
@@ -150,7 +152,7 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
         source: 'route',
         filter: ['==', ['geometry-type'], 'LineString'],
         layout: { 'line-join': 'round', 'line-cap': 'round' },
-        paint: { 'line-color': '#7fa0dc', 'line-width': 5 },
+        paint: { 'line-color': ['case', ['get', 'closed'], '#ff2a2a', '#7fa0dc'], 'line-width': 5 },
       });
       map.addLayer({
         id: 'route-stops',
@@ -158,8 +160,8 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
         source: 'route',
         filter: ['==', ['geometry-type'], 'Point'],
         paint: {
-          'circle-radius': ['case', ['get', 'chosen'], 9, ['get', 'end'], 7, 5],
-          'circle-color': '#14162f',
+          'circle-radius': ['case', ['get', 'chosen'], 9, ['get', 'closed'], 8, ['get', 'end'], 7, 5],
+          'circle-color': ['case', ['get', 'closed'], '#ff2a2a', '#14162f'],
           'circle-stroke-color': '#ffffff',
           'circle-stroke-width': ['case', ['get', 'chosen'], 4, 2.5],
         },
@@ -185,9 +187,9 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
         type: 'circle',
         source: 'all-stops',
         paint: {
-          'circle-radius': ['case', ['get', 'chosen'], 9, 5],
-          'circle-color': '#14162f',
-          'circle-stroke-color': '#a9b9dc',
+          'circle-radius': ['case', ['get', 'chosen'], 9, ['get', 'closed'], 8, 5],
+          'circle-color': ['case', ['get', 'closed'], '#ff2a2a', '#14162f'],
+          'circle-stroke-color': ['case', ['get', 'closed'], '#ffffff', '#a9b9dc'],
           'circle-stroke-width': ['case', ['get', 'chosen'], 4, 2],
         },
       });
@@ -332,7 +334,7 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
         type: 'FeatureCollection',
         features: found.map(([id, name, lon, lat]) => ({
           type: 'Feature',
-          properties: { id, name, chosen: id === anyStop?.id },
+          properties: { id, name: shut.places.has(id) ? `✕ ${name} closed` : name, chosen: id === anyStop?.id, closed: shut.places.has(id) },
           geometry: { type: 'Point', coordinates: [lon, lat] },
         })),
       });
@@ -340,7 +342,7 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
     return () => {
       current = false;
     };
-  }, [ready, view, wanted, anyStop, network]);
+  }, [ready, view, wanted, anyStop, network, shut]);
 
   const shownWay: Direction | undefined = chosen?.map.directions.find((d) => d.id === direction);
 
@@ -351,19 +353,25 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
       type: 'FeatureCollection',
       features: shownWay
         ? [
-            { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: shownWay.path } },
+            { type: 'Feature', properties: { closed: shut.routes.has(chosen!.id) }, geometry: { type: 'LineString', coordinates: shownWay.path } },
             ...shownWay.stops.map((id, i) => {
               const [name, lon, lat] = chosen!.map.stops[id]!;
               return {
                 type: 'Feature' as const,
-                properties: { id, name, chosen: id === stopId, end: i === 0 || i === shownWay.stops.length - 1 },
+                properties: {
+                  id,
+                  name: shut.places.has(id) ? `✕ ${name} closed` : name,
+                  chosen: id === stopId,
+                  closed: shut.places.has(id),
+                  end: i === 0 || i === shownWay.stops.length - 1,
+                },
                 geometry: { type: 'Point' as const, coordinates: [lon, lat] },
               };
             }),
           ]
         : [],
     });
-  }, [ready, shownWay, stopId]);
+  }, [ready, shownWay, stopId, shut]);
 
   const onMap = data?.vehicles.filter((v) => data.generatedAt - v.time <= HIDE_AFTER) ?? [];
   const vehicle: Vehicle | undefined = shown?.vehicles.find((v) => v.id === selected);

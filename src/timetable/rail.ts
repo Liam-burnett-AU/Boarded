@@ -218,7 +218,9 @@ export function railMap(
 ): RailMap {
   const central = platforms.filter((p) => p.name === 'Central');
   const city: Point | undefined = central[0]?.at;
-  const map: RailMap = { lines: colourLines(shapes, city), stations: [], platforms: [], outlines: [] };
+  const map: RailMap = {
+    lines: colourLines(shapes, city), stations: [], platforms: [], outlines: [], hops: [], served: {},
+  };
   for (const [station, list] of Map.groupBy(platforms, (p) => p.station)) {
     const middle: Point = [
       list.reduce((sum, p) => sum + p.at[0], 0) / list.length,
@@ -250,4 +252,52 @@ export function cutHops(shape: Point[], stops: Point[]): Point[][] {
     // no usable path: a straight line still shows the connection
     return (piece.length > 1 ? simplify(piece, 0.0001) : [stops[i]!, stop]).map(round);
   });
+}
+
+/**
+ * Which lines use the track between each pair of neighbouring stations. A
+ * through train belongs to one line before the city and another after it.
+ */
+export function lineHops(
+  runs: { stations: string[]; city: number; before: string; after: string }[],
+  path: (from: string, to: string) => Point[] | undefined,
+): { hops: RailMap['hops']; served: RailMap['served'] } {
+  const pairKey = (a: string, b: string) => (a < b ? `${a}>${b}` : `${b}>${a}`);
+  // the longest way anything stops its way from one station to another
+  const between = new Map<string, string[]>();
+  for (const { stations } of runs) {
+    for (let i = 0; i < stations.length; i++) {
+      for (let j = i + 2; j < stations.length; j++) {
+        const key = pairKey(stations[i]!, stations[j]!);
+        if ((between.get(key)?.length ?? 0) < j - i + 1) between.set(key, stations.slice(i, j + 1));
+      }
+    }
+  }
+
+  const pairs = new Map<string, Set<string>>();
+  const served = new Map<string, Set<string>>();
+  const add = (map: Map<string, Set<string>>, key: string, line: string) =>
+    map.set(key, (map.get(key) ?? new Set()).add(line));
+  /** An express runs over the stopping track, so its line is counted on each part. */
+  function ride(a: string, b: string, line: string, depth = 0): void {
+    const way = between.get(pairKey(a, b));
+    if (!way || depth > 4) return void add(pairs, pairKey(a, b), line);
+    for (let i = 1; i < way.length; i++) ride(way[i - 1]!, way[i]!, line, depth + 1);
+  }
+  for (const { stations, city, before, after } of runs) {
+    for (const [i, station] of stations.entries()) {
+      // the city station is on both
+      if (city < 0 || i <= city) add(served, station, before);
+      if (city < 0 || i >= city) add(served, station, after);
+      if (i) ride(stations[i - 1]!, station, city < 0 || i <= city ? before : after);
+    }
+  }
+
+  const hops: RailMap['hops'] = [];
+  for (const [key, lines] of pairs) {
+    const [a, b] = key.split('>') as [string, string];
+    const found = path(a, b) ?? path(b, a);
+    if (found) hops.push([[...lines].sort(), found]);
+  }
+  return { hops, served: Object.fromEntries([...served].map(([s, lines]) => [s, [...lines].sort()])) };
 }

@@ -5,6 +5,7 @@ import { load } from '../map/data';
 import type { StopNames } from '../map/journeys';
 import { TripPanel } from '../map/TripPanel';
 import { fileName } from '../timetable/format';
+import { useClosures } from '../map/useClosures';
 import { stopGroups } from './Nearby';
 import { RowBody } from './Row';
 import { savedStops, storeStops } from './saved';
@@ -48,6 +49,7 @@ export function StopScreen({ id }: { id: string }) {
   const [full, setFull] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [saved, setSaved] = useState(savedStops);
+  const shut = useClosures();
   const list = useDepartures(group?.ids ?? [], full ? 30 * 3600 : 6 * 3600, full ? 150 : 30);
 
   useEffect(() => {
@@ -72,6 +74,7 @@ export function StopScreen({ id }: { id: string }) {
   return (
     <>
       <h2>{group.name}</h2>
+      {group.ids.some((i) => shut.places.has(i)) && <p class="shut">✕ Closed. Check Alerts before you go.</p>}
       {routes.length > 1 && (
         <div class="choices" role="group" aria-label="Routes">
           {[null, ...routes].map((r) => (

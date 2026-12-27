@@ -6,6 +6,7 @@ import { board, type BoardEntry } from '../timetable/board';
 import { formatClock, localNow } from '../timetable/time';
 import { load, loadReach, loadRoute } from './data';
 import { reachable } from './journeys';
+import { useClosures } from './useClosures';
 
 export interface Station {
   id: string;
@@ -27,6 +28,7 @@ const SHOWN_HOURS = 2;
 export function StationPanel({ station, timeZone, vehicles, onReach, onPick }: Props) {
   const [departures, setDepartures] = useState<BoardEntry[] | 'failed'>();
   const [count, setCount] = useState<number>();
+  const shut = useClosures();
   // a late train can still be coming after its timetabled time
   const [minute, setMinute] = useState(0);
 
@@ -80,6 +82,7 @@ export function StationPanel({ station, timeZone, vehicles, onReach, onPick }: P
   return (
     <>
       <h2>{station.name}</h2>
+      {shut.places.has(station.id) && <p class="shut">✕ This station is closed. Check Alerts.</p>}
       <p class="secondary">
         {count === undefined
           ? 'Finding where you can go…'

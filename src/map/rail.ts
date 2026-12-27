@@ -1,6 +1,7 @@
 import type { Feature, GeoJsonProperties } from 'geojson';
 import type { ExpressionSpecification, GeoJSONSource, Map as MapLibre } from 'maplibre-gl';
 import type { RailMap } from '../live/types';
+import { closedRail, type Closures } from './closures';
 
 let loading: Promise<RailMap> | undefined;
 
@@ -128,6 +129,49 @@ export function addRail(map: MapLibre, rail: RailMap, below: string) {
     minzoom: 15,
     layout: { 'icon-image': ['get', 'image'], 'icon-allow-overlap': true },
   }, below);
+}
+
+const RED = '#ff2a2a';
+
+/** Paints what is shut red, striped so it cannot be mistaken for a red line. */
+export function showClosures(map: MapLibre, rail: RailMap, shut: Closures) {
+  const { tracks, stations } = closedRail(rail, shut);
+  const data = {
+    type: 'FeatureCollection' as const,
+    features: [
+      ...tracks.map((path): Feature => ({
+        type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: path },
+      })),
+      ...stations.map(([name, lon, lat, , id]) => point(lon, lat, { id, name, label: `✕ ${name} closed` })),
+    ],
+  };
+  const source = map.getSource('closed') as GeoJSONSource | undefined;
+  if (source) return void source.setData(data);
+  if (!map.getSource('rail')) return;
+
+  map.addSource('closed', { type: 'geojson', data });
+  const lines: ['==', ['geometry-type'], string] = ['==', ['geometry-type'], 'LineString'];
+  const points: ['==', ['geometry-type'], string] = ['==', ['geometry-type'], 'Point'];
+  map.addLayer({
+    id: 'closed-track', type: 'line', source: 'closed', filter: lines,
+    paint: { 'line-color': RED, 'line-width': 7 },
+  }, 'trains');
+  map.addLayer({
+    id: 'closed-stripes', type: 'line', source: 'closed', filter: lines,
+    paint: { 'line-color': '#0b0c1e', 'line-width': 2.5, 'line-dasharray': [2, 2] },
+  }, 'trains');
+  map.addLayer({
+    id: 'closed-stations', type: 'circle', source: 'closed', filter: points,
+    paint: { 'circle-radius': 7, 'circle-color': RED, 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2 },
+  }, 'trains');
+  map.addLayer({
+    id: 'closed-names', type: 'symbol', source: 'closed', filter: points, minzoom: 11,
+    layout: {
+      'text-field': ['get', 'label'], 'text-font': ['Noto Sans Regular'], 'text-size': 12,
+      'text-offset': [0, -1.4], 'text-anchor': 'bottom',
+    },
+    paint: { 'text-color': '#ff8080', 'text-halo-color': '#0b0c1e', 'text-halo-width': 1.5 },
+  }, 'trains');
 }
 
 /** Shows where the chosen station's trains go, or clears it. */

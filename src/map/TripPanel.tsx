@@ -8,6 +8,7 @@ import type { TripMode } from '../trips/model';
 import { clockIn } from './clock';
 import { loadLiveTrip, loadReach, loadRoute } from './data';
 import { scheduledStops, withLive, type StopNames, type TripStop } from './journeys';
+import { useClosures } from './useClosures';
 
 interface Props {
   tripId: string;
@@ -25,6 +26,7 @@ interface Props {
 export function TripPanel({ tripId, routeId, vehicle, timeZone, updated, other }: Props) {
   const [stops, setStops] = useState<TripStop[] | null | 'failed'>();
   const [live, setLive] = useState<LiveStop[]>([]);
+  const shut = useClosures();
 
   useEffect(() => {
     let current = true;
@@ -76,6 +78,7 @@ export function TripPanel({ tripId, routeId, vehicle, timeZone, updated, other }
               <li class={s.passed ? 'passed' : i === next ? 'here' : ''}>
                 <span>
                   <strong>{s.name}</strong>
+                  {(shut.places.has(s.id) || shut.places.has(s.stationId)) && <span class="shut">✕ Closed</span>}
                   <span class="secondary">
                     {s.passed ? 'Passed' : i === next ? 'Next stop' : ''}
                     {(s.live?.platform || s.platform) && ` Platform ${s.live?.platform || s.platform}`}

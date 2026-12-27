@@ -51,6 +51,10 @@ export interface RailMap {
   platforms: [string, number, number][];
   /** a closed ring around each station's platforms */
   outlines: [number, number][][];
+  /** the track between neighbouring stations, with the lines that run on it */
+  hops: [string[], [number, number][]][];
+  /** station ID to the lines that call there */
+  served: Record<string, string[]>;
 }
 
 /** data/<region>/reach.json: what is needed to show where a station's trains go. */

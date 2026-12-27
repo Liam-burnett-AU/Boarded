@@ -6,7 +6,8 @@ import { BoardButton } from '../trips/BoardButton';
 import { continuesTo, KEY, lineName, routeColours } from '../live/lines';
 import { delayText, HIDE_AFTER } from '../live/motion';
 import type { RailMap, Vehicle } from '../live/types';
-import { addRail, loadRail, showReach } from './rail';
+import { addRail, loadRail, showClosures, showReach } from './rail';
+import { useClosures } from './useClosures';
 import { clockIn } from './clock';
 import { StationPanel, type Highlight, type Station } from './StationPanel';
 import { TripPanel } from './TripPanel';
@@ -39,6 +40,7 @@ export default function TrainMap() {
   const [failed, setFailed] = useState(false);
   const [showKey, setShowKey] = useState(false);
   const { data, problem } = useTrains();
+  const shut = useClosures();
 
   useEffect(() => {
     const map = createMap(container.current!);
@@ -94,6 +96,10 @@ export default function TrainMap() {
     selectedRef.current = selected;
     layerRef.current?.draw();
   }, [selected]);
+
+  useEffect(() => {
+    if (mapRef.current && rail) showClosures(mapRef.current, rail, shut);
+  }, [rail, shut]);
 
   useEffect(() => {
     servingRef.current = highlight?.trips ?? null;
@@ -159,6 +165,10 @@ export default function TrainMap() {
       </div>
       {showKey && (
         <ul class="key">
+          <li>
+            <span class="swatch closed" aria-hidden="true" />
+            Closed right now
+          </li>
           {KEY.map(([colour, lines]) => (
             <li key={colour}>
               <span class="swatch" style={{ background: colour }} aria-hidden="true" />
