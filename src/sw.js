@@ -23,6 +23,8 @@ self.addEventListener('activate', (event) => {
         Promise.all(
           keys
             .filter((k) => k.startsWith('boarded-') && k !== CACHE && k !== DATA)
+            // the version before stays: a screen still open on it needs its files
+            .slice(0, -1)
             .map((k) => caches.delete(k)),
         ),
       )
@@ -60,7 +62,11 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.open(CACHE).then(async (cache) => {
       const key = request.mode === 'navigate' ? './' : request;
-      return (await cache.match(key, { ignoreVary: true })) ?? fetch(request);
+      const found = await cache.match(key, { ignoreVary: true });
+      if (found) return found;
+      // a file only the older version had
+      const older = request.mode === 'navigate' ? undefined : await caches.match(request, { ignoreVary: true });
+      return older ?? fetch(request);
     }),
   );
 });
