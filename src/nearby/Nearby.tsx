@@ -6,7 +6,9 @@ import type { PlanStops } from '../timetable/planfile';
 import { localNow } from '../timetable/time';
 import type { Trip } from '../trips/model';
 import { tripStore } from '../trips/store';
+import { journeyName, RUN, savedJourneys } from '../plan/saved';
 import { HomeAlerts } from './HomeAlerts';
+import { RidePrompt } from './RidePrompt';
 import { RowBody, When } from './Row';
 import { savedStops, usualTrip, type Usual } from './saved';
 import { closest, groupStops, type StopGroup } from './stops';
@@ -132,12 +134,23 @@ export function Nearby() {
           <span aria-hidden="true">›</span>
         </a>
       )}
-      {!active && (
-        <a class="ride-prompt" href="#/guess">
-          <strong>On board something?</strong>
-          <span>Check ›</span>
-        </a>
-      )}
+      {!active && <RidePrompt />}
+      {savedJourneys()
+        .filter((j) => j.commute)
+        .map((j) => (
+          <a
+            class="row commute"
+            href="#/search"
+            key={journeyName(j)}
+            onClick={() => sessionStorage.setItem(RUN, journeyName(j))}
+          >
+            <span>
+              <span class="secondary">Commute</span>
+              <strong>{journeyName(j)}</strong>
+            </span>
+            <span aria-hidden="true">›</span>
+          </a>
+        ))}
       {/* every platform of a saved stop counts */}
       <HomeAlerts trips={trips} stopIds={kept.flatMap((g) => g.ids)} />
       {usual && groups && <UsualCard usual={usual} groups={groups} />}

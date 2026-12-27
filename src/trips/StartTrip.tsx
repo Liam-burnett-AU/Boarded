@@ -11,6 +11,8 @@ export interface Service {
   routeName: string;
   vehicleLabel: string;
   gtfsTripId: string;
+  /** our route ID, for drawing the line on the on board map */
+  routeId?: string;
   delaySeconds: number;
   calls: { stopId: string; stopName: string; platform: string; at: number; lat?: number; lon?: number }[];
   /** where the person probably got on */
@@ -67,10 +69,11 @@ export function StartTrip({ service, label = 'I’m on this' }: { service: Servi
         distanceMetres: 0,
         matchConfidence: null,
         confirmedByUser: true,
-        // the stops ahead, with your chosen one marked by being first to check
         calls: calls.slice(on + 1),
+        gettingOff: off - on - 1,
+        line: calls,
+        ...(service.routeId && { routeId: service.routeId }),
       };
-      localStorage.setItem('boarded:getting-off', String(off - on - 1));
       await tripStore.save(trip);
       void navigator.storage?.persist?.();
       location.hash = '#/trips/onboard';

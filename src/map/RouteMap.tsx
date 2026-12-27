@@ -9,7 +9,9 @@ import { load, loadRoute } from './data';
 import type { StopNames } from './journeys';
 import { StopPanel } from './StopPanel';
 import { TripPanel } from './TripPanel';
+import { useEstimates } from './useEstimates';
 import { useLive } from './useLive';
+import { BoardButton } from '../trips/BoardButton';
 import { vehicleLayer, type Look } from './vehicles';
 
 /** closer than this, buses in view are drawn without picking a route */
@@ -73,6 +75,10 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
     wanted ? `mode=${mode}&route=${encodeURIComponent(wanted)}` : `mode=${mode}`,
   );
 
+  // replacement buses have no live position, so the timetable stands in
+  const estimates = useEstimates(mode === 'bus' ? routes : [], wanted);
+  const shown = data && { ...data, vehicles: [...data.vehicles, ...estimates] };
+
   const numbers = useRef(new Map<string, string>());
   numbers.current = new Map(routes.map((r) => [r[0], r[1]]));
 
@@ -94,7 +100,8 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
       if (kind.nearby && !wanted && (map.getZoom() < NEARBY_ZOOM || !map.getBounds().contains([v.lon, v.lat]))) {
         return null;
       }
-      return `${v.id === selected ? 's' : 't'}:${kind.colour}:${text}`;
+      const guessed = v.id.startsWith('est:');
+      return `${v.id === selected ? 's' : 't'}:${guessed ? '#e463a4' : kind.colour}:${guessed ? `~${text}` : text}`;
     },
     chosen: (v) => v.id === selected,
     strength: (v) => {
@@ -251,8 +258,8 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
   }, []);
 
   useEffect(() => {
-    layerRef.current?.set(data);
-  }, [data]);
+    layerRef.current?.set(shown);
+  }, [data, estimates]);
 
   useEffect(() => {
     layerRef.current?.draw();
@@ -359,7 +366,8 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
   }, [ready, shownWay, stopId]);
 
   const onMap = data?.vehicles.filter((v) => data.generatedAt - v.time <= HIDE_AFTER) ?? [];
-  const vehicle: Vehicle | undefined = data?.vehicles.find((v) => v.id === selected);
+  const vehicle: Vehicle | undefined = shown?.vehicles.find((v) => v.id === selected);
+  const estimated = vehicle?.id.startsWith('est:') ?? false;
   const number = wanted ? numbers.current.get(wanted) : vehicle && numbers.current.get(vehicle.routeId);
   const timeZone = data?.timeZone ?? 'Australia/Brisbane';
 
@@ -470,14 +478,21 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
               {[
                 !kind.nearby && `Route ${number ?? ''}`,
                 trip && `Towards ${trip[4]}`,
-                kind.nearby && `Vehicle ${vehicle.label}`,
+                kind.nearby && !estimated && `Vehicle ${vehicle.label}`,
               ]
                 .filter(Boolean)
                 .join(' · ')}
             </p>
             <p>{nextName ? `Next: ${nextName}` : 'Next stop unknown'}</p>
-            {age > 120 && <p class="note">Location is {Math.round(age / 60)} min old</p>}
-            <button type="button" class="wide" disabled={!own} onClick={() => setShowStops(true)}>
+            {estimated ? (
+              <p class="note">
+                Estimated from the timetable. TransLink gives no live position for replacement buses.
+              </p>
+            ) : (
+              age > 120 && <p class="note">Location is {Math.round(age / 60)} min old</p>
+            )}
+            <BoardButton tripId={vehicle.tripId} routeId={vehicle.routeId} vehicle={vehicle} />
+            <button type="button" class="wide quiet" disabled={!own} onClick={() => setShowStops(true)}>
               See every stop
             </button>
             {!wanted && (
@@ -522,7 +537,9 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
               <h2>
                 {number} towards {shownWay?.headsign ?? '…'}
               </h2>
-              <span class="secondary">{data ? `${onMap.length} live` : ''}</span>
+              <span class="secondary">
+                {data ? (estimates.length ? `${estimates.length} estimated` : `${onMap.length} live`) : ''}
+              </span>
             </div>
             {chosen && chosen.map.directions.length > 1 && (
               <div class="ways">

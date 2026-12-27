@@ -23,6 +23,10 @@ export interface SavedJourney {
   to: Place;
   /** the way that was chosen when it was saved */
   legs?: SavedLeg[];
+  /** one you make regularly: it stays after being taken */
+  commute?: boolean;
+  /** the last day it was added to history, as YYYYMMDD */
+  takenOn?: string;
 }
 
 const KEY = 'boarded:journeys';
@@ -90,3 +94,13 @@ export function followRoutes(j: SavedJourney): void {
   }
   localStorage.setItem(FOLLOWED, JSON.stringify(withRoutes(followed, j)));
 }
+
+/** Once taken, a one off plan is finished with; a commute stays, marked for today. */
+export function afterTaken(list: SavedJourney[], name: string, today: string): SavedJourney[] {
+  return list.flatMap((j) =>
+    journeyName(j) !== name ? [j] : j.commute ? [{ ...j, takenOn: today }] : [],
+  );
+}
+
+export const toggleCommute = (list: SavedJourney[], name: string) =>
+  list.map((j) => (journeyName(j) === name ? { ...j, commute: !j.commute } : j));

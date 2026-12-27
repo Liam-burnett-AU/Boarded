@@ -3,6 +3,7 @@ import { LngLatBounds, Marker, type GeoJSONSource, type Map as MapLibre } from '
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { createMap } from '../map/base';
 import { load } from '../map/data';
+import { glidingPins } from '../map/pins';
 import { fileName } from '../timetable/format';
 import { ridePath } from './path';
 import type { Journey } from './raptor';
@@ -22,6 +23,7 @@ export interface MapVehicle {
   label: string;
   next: boolean;
   passed: boolean;
+  time: number;
 }
 
 export default function JourneyMap({ journey, focus, vehicles }: Props) {
@@ -31,11 +33,13 @@ export default function JourneyMap({ journey, focus, vehicles }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibre | null>(null);
   const [ready, setReady] = useState(false);
+  const pins = useRef<ReturnType<typeof glidingPins> | null>(null);
 
   useEffect(() => {
     const map = createMap(container.current!);
     if (!map) return;
     mapRef.current = map;
+    pins.current = glidingPins(map);
     map.on('style.load', () => {
       map.addSource('journey', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       map.addLayer({
@@ -76,6 +80,7 @@ export default function JourneyMap({ journey, focus, vehicles }: Props) {
     });
     return () => {
       ends.forEach((m) => m.remove());
+      pins.current?.destroy();
       mapRef.current = null;
       setReady(false);
       map.remove();
@@ -134,16 +139,17 @@ export default function JourneyMap({ journey, focus, vehicles }: Props) {
   }, [ready, journey, focus, next?.id]);
 
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    const markers = vehicles.map((v) => {
-      const element = document.createElement('div');
-      element.className = `vehicle-pin${v.next ? ' next' : ''}${v.passed ? ' passed' : ''}`;
-      // the word, size and ring mark the one to catch, not colour alone
-      element.textContent = v.next ? `Next: ${v.label}` : v.label;
-      return new Marker({ element }).setLngLat([v.lon, v.lat]).addTo(map);
-    });
-    return () => markers.forEach((m) => m.remove());
+    pins.current?.set(
+      vehicles.map((v) => ({
+        id: v.id,
+        lat: v.lat,
+        lon: v.lon,
+        // the word, size and ring mark the one to catch, not colour alone
+        label: v.next ? `Next: ${v.label}` : v.label,
+        look: `${v.next ? 'next' : ''} ${v.passed ? 'passed' : ''}`,
+        time: v.time,
+      })),
+    );
   }, [ready, vehicles.map((v) => `${v.id}${v.lat}${v.lon}${v.next}${v.passed}`).join()]);
 
   return <div ref={container} class="long-map" role="application" aria-label="Map of your journey" />;

@@ -73,6 +73,7 @@ export function JourneyView({ journey, stops, network, now }: Props) {
     label: riding!.type === 2 || riding!.type === 4 ? r.vehicle.label : r.number,
     next: r.next,
     passed: r.passed,
+    time: r.vehicle.time,
   }));
   const word = riding ? (MODE_OF[riding.type] ?? 'train') : 'vehicle';
   const plural = word === 'bus' ? 'buses' : word === 'ferry' ? 'ferries' : `${word}s`;
@@ -141,6 +142,7 @@ export function JourneyView({ journey, stops, network, now }: Props) {
                     routeName: l.type === 2 ? rideName(l).replace(/ train$/, '') : l.number,
                     vehicleLabel: found?.vehicle?.label ?? '',
                     gtfsTripId: l.tripId,
+                    routeId: l.routeId,
                     delaySeconds: late ?? 0,
                     from: 0,
                     calls: l.stops.map((s) => ({

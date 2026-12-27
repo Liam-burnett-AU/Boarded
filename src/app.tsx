@@ -3,6 +3,8 @@ import { lazy } from './lazy';
 import { Chooser } from './map/Chooser';
 import { Alerts } from './alerts/Alerts';
 import { Guess } from './guess/Guess';
+import { guessOnOpen } from './guess/session';
+import { AutoNotice } from './trips/AutoNotice';
 import { Nearby } from './nearby/Nearby';
 import { StopScreen } from './nearby/StopScreen';
 import { Planner } from './plan/Planner';
@@ -112,6 +114,8 @@ function About() {
 export function App() {
   const { path, goBack } = useRoute();
   const online = useOnline();
+  // opened straight to Guess my ride, the screen starts it itself
+  useEffect(() => guessOnOpen(), []);
   const inner = path === '/about';
   const tabPath = path.startsWith('/map') ? '/map' : path.startsWith('/trips') ? '/trips' : path;
   const tripsInner = path === '/trips/onboard' || path === '/trips/add';
@@ -146,6 +150,7 @@ export function App() {
           </p>
         )}
         <Tabs current={tabPath} />
+        <AutoNotice />
         <UpdateNotice />
       </>
     );
@@ -200,6 +205,7 @@ export function App() {
       </main>
 
       {!inner && <Tabs current={tabPath} />}
+      <AutoNotice />
       <UpdateNotice />
     </>
   );

@@ -1,15 +1,11 @@
 /** Draws live vehicles as one map layer, sliding them between reports. */
 import type { GeoJSONSource, Map as MapLibre } from 'maplibre-gl';
-import { between, opacityForAge, type Point } from '../live/motion';
+import { glide, glidePosition, type Glide } from '../live/glide';
+import { opacityForAge, type Point } from '../live/motion';
 import type { Vehicle, VehiclesResponse } from '../live/types';
 
-const SLIDE_MS = 8000;
-
-interface Track {
+interface Track extends Glide {
   vehicle: Vehicle;
-  from: Point;
-  to: Point;
-  started: number;
   /** age in seconds when it arrived, by the server's clock */
   age: number;
   received: number;
@@ -25,7 +21,6 @@ export interface Look {
 
 export function vehicleLayer(map: MapLibre, id: string, look: { current: Look }) {
   let tracks = new Map<string, Track>();
-  const position = (t: Track, now: number) => between(t.from, t.to, (now - t.started) / SLIDE_MS);
 
   function draw() {
     const source = map.getSource(id) as GeoJSONSource | undefined;
@@ -45,7 +40,7 @@ export function vehicleLayer(map: MapLibre, id: string, look: { current: Look })
             opacity: age * look.current.strength(track.vehicle),
             order: look.current.chosen(track.vehicle) ? 1 : 0,
           },
-          geometry: { type: 'Point' as const, coordinates: position(track, now) },
+          geometry: { type: 'Point' as const, coordinates: glidePosition(track, now) },
         }];
       }),
     });
@@ -57,7 +52,7 @@ export function vehicleLayer(map: MapLibre, id: string, look: { current: Look })
     frame = requestAnimationFrame(tick);
     if (now - last < 50) return;
     last = now;
-    if ([...tracks.values()].some((t) => now - t.started < SLIDE_MS + 100)) draw();
+    if ([...tracks.values()].some((t) => now - t.started < t.length + 100)) draw();
   };
   frame = requestAnimationFrame(tick);
   // ageing: fade and hide even when nothing moves
@@ -88,11 +83,11 @@ export function vehicleLayer(map: MapLibre, id: string, look: { current: Look })
       for (const vehicle of data?.vehicles ?? []) {
         const old = tracks.get(vehicle.id);
         const to: Point = [vehicle.lon, vehicle.lat];
-        next.set(vehicle.id, {
+        const moved = glide(old, to, vehicle.time, now);
+        // an out of date answer keeps what is already known
+        next.set(vehicle.id, old && moved === old ? old : {
+          ...moved,
           vehicle,
-          from: old ? position(old, now) : to,
-          to,
-          started: now,
           age: data!.generatedAt - vehicle.time,
           received: now,
         });

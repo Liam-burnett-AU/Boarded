@@ -10,8 +10,8 @@ export type Point = [lon: number, lat: number];
 
 /** Slides towards the newest report and stops there: never guesses beyond it. */
 export function between(from: Point, to: Point, progress: number): Point {
-  // a jump of a couple of kilometres is a correction, not movement
-  if (Math.abs(to[0] - from[0]) + Math.abs(to[1] - from[1]) > 0.02) return to;
+  // a jump of several kilometres is a correction, not movement
+  if (Math.abs(to[0] - from[0]) + Math.abs(to[1] - from[1]) > 0.08) return to;
   const t = Math.min(1, Math.max(0, progress));
   return [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
 }

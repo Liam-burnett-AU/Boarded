@@ -2,6 +2,7 @@ import { LngLatBounds, type Map as MapLibre } from 'maplibre-gl';
 import { createMap, near } from './base';
 import { vehicleLayer, type Look } from './vehicles';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { BoardButton } from '../trips/BoardButton';
 import { continuesTo, KEY, lineName, routeColours } from '../live/lines';
 import { delayText, HIDE_AFTER } from '../live/motion';
 import type { RailMap, Vehicle } from '../live/types';
@@ -226,7 +227,8 @@ export default function TrainMap() {
               {delayText(next?.delay ?? null)}
               {age > 120 && `. Location is ${Math.round(age / 60)} min old`}
             </p>
-            <button type="button" class="wide" onClick={() => setTrip(vehicle)}>
+            <BoardButton tripId={vehicle.tripId} routeId={vehicle.routeId} vehicle={vehicle} />
+            <button type="button" class="wide quiet" onClick={() => setTrip(vehicle)}>
               See every stop
             </button>
           </>

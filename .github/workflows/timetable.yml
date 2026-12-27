@@ -44,8 +44,6 @@ jobs:
         run: |
           curl -sSf --retry 3 -o "$RUNNER_TEMP/SEQ_GTFS.zip" https://gtfsrt.api.translink.com.au/GTFS/SEQ_GTFS.zip
           unzip -q "$RUNNER_TEMP/SEQ_GTFS.zip" -d "$RUNNER_TEMP/gtfs"
-      - name: Diagnose replacement buses
-        run: node scripts/diagnose.ts "$RUNNER_TEMP/gtfs"
       - name: Split it into small files
         run: |
           npm run --silent split -- "$RUNNER_TEMP/gtfs" public/data/seq | tee "$RUNNER_TEMP/summary.json"

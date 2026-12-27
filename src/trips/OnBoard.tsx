@@ -1,40 +1,35 @@
-/** The trip under way. Works without a connection. */
+/** The trip under way. The saved times work without a connection. */
 import { useEffect, useState } from 'preact/hooks';
-import type { Vehicle, VehiclesResponse } from '../live/types';
+import { lazy } from '../lazy';
 import { delayText } from '../live/motion';
-import { endTime, finishTrip, localIso, MODE_NAMES, type Trip } from './model';
+import type { Vehicle, VehiclesResponse } from '../live/types';
+import { AUTO_ENDED } from './auto';
+import { endTime, finishTrip, getOffIndex, localIso, MODE_NAMES, type Trip } from './model';
+import { askToNotify, canNotify, notifying } from './notify';
 import { activeTrip, tripStore } from './store';
 import { useWakeLock } from './wake';
 
+const TripMap = lazy<{ trip: Trip; off: string; vehicle: Vehicle | undefined }>(() => import('./TripMap'));
+const ZONE = 'Australia/Brisbane';
 const clock = (iso: string) => iso.slice(11, 16);
 
 export function OnBoard() {
   const [trip, setTrip] = useState<Trip | null>();
-  const [off, setOff] = useState(0);
   const [time, setTime] = useState('');
   const [finishing, setFinishing] = useState(false);
   const [vehicle, setVehicle] = useState<Vehicle>();
   const [now, setNow] = useState(Date.now());
-  const [stillOn, setStillOn] = useState(false);
+  const [told, setTold] = useState(notifying);
   const wake = useWakeLock();
 
+  const reload = () => activeTrip().then((t) => setTrip(t ?? null), () => setTrip(null));
   useEffect(() => {
-    activeTrip().then((t) => {
-      setTrip(t ?? null);
-      const wanted = Number(localStorage.getItem('boarded:getting-off') ?? NaN);
-      const last = (t?.calls?.length ?? 1) - 1;
-      setOff(wanted >= 0 && wanted <= last ? wanted : last);
-    }, () => setTrip(null));
-  }, []);
-
-  // the phone cannot track you when locked, so look at the time again on return
-  useEffect(() => {
-    const check = () => !document.hidden && (setNow(Date.now()), setStillOn(false));
-    document.addEventListener('visibilitychange', check);
-    const timer = window.setInterval(() => setNow(Date.now()), 20_000);
+    void reload();
+    window.addEventListener(AUTO_ENDED, reload);
+    const tick = window.setInterval(() => setNow(Date.now()), 15_000);
     return () => {
-      document.removeEventListener('visibilitychange', check);
-      window.clearInterval(timer);
+      window.removeEventListener(AUTO_ENDED, reload);
+      window.clearInterval(tick);
     };
   }, []);
 
@@ -54,7 +49,7 @@ export function OnBoard() {
       }
     }
     void refresh();
-    const timer = window.setInterval(refresh, 20_000);
+    const timer = window.setInterval(refresh, 15_000);
     return () => {
       current = false;
       window.clearInterval(timer);
@@ -66,20 +61,25 @@ export function OnBoard() {
   if (!trip || !calls.length) {
     return (
       <p class="panel">
-        No trip is under way. Open a train, bus, ferry or tram, choose See every stop, then I’m on this.
+        No trip is under way. Tap a train, bus, ferry or tram on the map, then I’m on this.
       </p>
     );
   }
 
-  const stop = calls[Math.min(off, calls.length - 1)]!;
+  const off = getOffIndex(trip);
+  const stop = calls[off]!;
   const late = vehicle?.next?.delay ?? trip.delaySeconds;
   const arrives = Date.parse(stop.time) + late * 1000;
   const left = Math.max(0, Math.round((arrives - now) / 60_000));
   const coming = calls.slice(0, off + 1).filter((c) => Date.parse(c.time) + late * 1000 > now - 60_000);
+  const getOff = (index: number) => {
+    const next = { ...trip, gettingOff: index };
+    setTrip(next);
+    void tripStore.save(next);
+  };
 
   async function finish() {
-    const end = endTime(trip!.board.time, time, Date.now(), 'Australia/Brisbane');
-    await tripStore.save(finishTrip(trip!, off, end));
+    await tripStore.save(finishTrip(trip!, off, endTime(trip!.board.time, time, Date.now(), ZONE)));
     location.hash = '#/trips';
   }
 
@@ -88,32 +88,8 @@ export function OnBoard() {
     location.hash = '#/trips';
   }
 
-  const overdue = now > arrives + 3 * 60_000 && !stillOn && !finishing;
-
   return (
     <>
-      {overdue && (
-        <section class="panel install" role="alert">
-          <p>
-            <strong>Did you get off?</strong> You were due at {stop.stopName} at {clock(localIso(arrives, 'Australia/Brisbane'))}.
-          </p>
-          <div class="choices">
-            <button
-              type="button"
-              onClick={() => {
-                // most likely you left at the time you were due, not just now
-                setTime(clock(localIso(arrives, 'Australia/Brisbane')));
-                setFinishing(true);
-              }}
-            >
-              Yes, save the trip
-            </button>
-            <button type="button" onClick={() => setStillOn(true)}>
-              Still on board
-            </button>
-          </div>
-        </section>
-      )}
       <h2>
         {MODE_NAMES[trip.mode]} {trip.vehicleLabel}
       </h2>
@@ -123,13 +99,19 @@ export function OnBoard() {
         <strong class="stop-name">{stop.stopName}</strong>
         <strong class="count">{left} min</strong>
         <span>
-          Arrives {clock(localIso(arrives, 'Australia/Brisbane'))}
+          Arrives {clock(localIso(arrives, ZONE))}
           {stop.platform && ` · Platform ${stop.platform}`}
         </span>
         <span class={late >= 60 ? 'note' : 'secondary'}>
           {vehicle?.next?.delay != null || trip.delaySeconds ? delayText(late) : 'Timetable time'}
         </span>
       </section>
+      <p class="secondary">
+        {trip.stayOn
+          ? 'Tap the button below when you get off.'
+          : 'The trip saves itself when you arrive, next time the app is open.'}
+      </p>
+      <TripMap trip={trip} off={stop.stopId} vehicle={vehicle} fallback={<p class="secondary">Loading the map…</p>} />
       <ol class="stops">
         {coming.map((c, i) => (
           <li>
@@ -137,13 +119,29 @@ export function OnBoard() {
               <strong>{c.stopName}</strong>
               <span class="secondary">{c === stop ? 'You get off here' : i === 0 ? 'Next stop' : ''}</span>
             </span>
-            <strong class="when">{clock(localIso(Date.parse(c.time) + late * 1000, 'Australia/Brisbane'))}</strong>
+            <strong class="when">{clock(localIso(Date.parse(c.time) + late * 1000, ZONE))}</strong>
           </li>
         ))}
       </ol>
       <p class="secondary">
         Got on at {trip.board.stopName} at {clock(trip.board.time)}
       </p>
+      <label class="picker">
+        Getting off at
+        <select value={off} onChange={(e) => getOff(+e.currentTarget.value)}>
+          {calls.map((c, i) => (
+            <option value={i}>{c.stopName}</option>
+          ))}
+        </select>
+      </label>
+      {canNotify() && (
+        <>
+          <button type="button" disabled={told} onClick={() => askToNotify().then(setTold)}>
+            {told ? 'Notifications on ✓' : 'Notify me before my stop'}
+          </button>
+          <p class="secondary">Works while Boarded is open, so keep the screen on.</p>
+        </>
+      )}
       {wake.supported && (
         <>
           <button type="button" aria-pressed={wake.wanted} onClick={() => wake.setWanted(!wake.wanted)}>
@@ -157,15 +155,7 @@ export function OnBoard() {
       {finishing ? (
         <div class="panel picker">
           <label>
-            Got off at
-            <select value={off} onChange={(e) => setOff(+e.currentTarget.value)}>
-              {calls.map((c, i) => (
-                <option value={i}>{c.stopName}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Time (blank means now)
+            Time you got off (blank means now)
             <input type="time" value={time} onInput={(e) => setTime(e.currentTarget.value)} />
           </label>
           <button type="button" class="wide" onClick={finish}>

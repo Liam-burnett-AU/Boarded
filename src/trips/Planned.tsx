@@ -1,6 +1,8 @@
 /** Saved journeys on the Trips page. They are plans, so they count only once taken. */
 import { useState } from 'preact/hooks';
-import { journeyName, RUN, savedJourneys, type SavedJourney } from '../plan/saved';
+import {
+  afterTaken, journeyName, RUN, savedJourneys, storeJourneys, toggleCommute, type SavedJourney,
+} from '../plan/saved';
 import { savedWarnings, useAlerts, Warnings } from '../plan/Warnings';
 import { formatClock, localNow } from '../timetable/time';
 import { distanceAlong, localIso, SCHEMA_VERSION, type End, type TripMode } from './model';
@@ -42,47 +44,82 @@ async function took(saved: SavedJourney) {
 }
 
 export function Planned({ onTaken }: { onTaken(): void }) {
-  const [list] = useState(savedJourneys);
-  const [done, setDone] = useState<string[]>([]);
+  const [list, setList] = useState(savedJourneys);
+  const [busy, setBusy] = useState(false);
   const alerts = useAlerts(list.length > 0, null);
   if (!list.length) return null;
 
+  const today = localNow(ZONE).date;
+  const change = (next: SavedJourney[]) => {
+    setList(next);
+    storeJourneys(next);
+  };
+
+  const card = (j: SavedJourney) => {
+    const name = journeyName(j);
+    const legs = j.legs ?? [];
+    const added = j.takenOn === today;
+    return (
+      <div class="panel planned" key={name}>
+        <strong>{name}</strong>
+        {legs.length > 0 && (
+          <span class="secondary">
+            {formatClock(legs[0]!.start)} to {formatClock(legs[legs.length - 1]!.end)} ·{' '}
+            {legs.map((l) => l.name).join(' › ')}
+          </span>
+        )}
+        <Warnings alerts={savedWarnings(alerts, j)} />
+        <div class="choices">
+          <a class="chip" href="#/search" onClick={() => sessionStorage.setItem(RUN, name)}>
+            Plan again
+          </a>
+          {legs.length > 0 && (
+            <button
+              type="button"
+              disabled={added || busy}
+              onClick={() => {
+                setBusy(true);
+                took(j).then(
+                  () => {
+                    // a one off plan is done with, so it goes
+                    change(afterTaken(list, name, today));
+                    setBusy(false);
+                    onTaken();
+                  },
+                  () => setBusy(false),
+                );
+              }}
+            >
+              {added ? 'Added today' : 'I took this'}
+            </button>
+          )}
+          <button type="button" aria-pressed={Boolean(j.commute)} onClick={() => change(toggleCommute(list, name))}>
+            {j.commute ? 'Commute ✓' : 'Make commute'}
+          </button>
+          <button type="button" onClick={() => change(list.filter((other) => other !== j))}>
+            Remove
+          </button>
+        </div>
+      </div>
+    );
+  };
+
+  const commutes = list.filter((j) => j.commute);
+  const plans = list.filter((j) => !j.commute);
   return (
-    <section class="saved">
-      <h2>Planned journeys</h2>
-      {list.map((j) => {
-        const name = journeyName(j);
-        const legs = j.legs ?? [];
-        return (
-          <div class="panel planned" key={name}>
-            <strong>{name}</strong>
-            {legs.length > 0 && (
-              <span class="secondary">
-                {formatClock(legs[0]!.start)} to {formatClock(legs[legs.length - 1]!.end)} ·{' '}
-                {legs.map((l) => l.name).join(' › ')}
-              </span>
-            )}
-            <Warnings alerts={savedWarnings(alerts, j)} />
-            <div class="choices">
-              <a class="chip" href="#/search" onClick={() => sessionStorage.setItem(RUN, name)}>
-                Plan again
-              </a>
-              {legs.length > 0 && (
-                <button
-                  type="button"
-                  disabled={done.includes(name)}
-                  onClick={() => {
-                    setDone([...done, name]);
-                    took(j).then(onTaken, () => setDone(done));
-                  }}
-                >
-                  {done.includes(name) ? 'Added to history' : 'I took this'}
-                </button>
-              )}
-            </div>
-          </div>
-        );
-      })}
-    </section>
+    <>
+      {commutes.length > 0 && (
+        <section class="saved">
+          <h2>Commutes</h2>
+          {commutes.map(card)}
+        </section>
+      )}
+      {plans.length > 0 && (
+        <section class="saved">
+          <h2>Planned journeys</h2>
+          {plans.map(card)}
+        </section>
+      )}
+    </>
   );
 }

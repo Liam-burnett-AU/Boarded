@@ -43,6 +43,14 @@ export interface Trip {
   matchConfidence: number | null;
   confirmedByUser: boolean;
   calls?: Call[];
+  // the rest are kept only while the trip is under way
+  routeId?: string;
+  /** every stop of the service, for the map */
+  line?: Call[];
+  /** which of `calls` you are getting off at */
+  gettingOff?: number;
+  /** you said you were still on board, so it is not ended for you */
+  stayOn?: boolean;
 }
 
 /** An ISO time in the region's own time zone, never assuming Brisbane. */
@@ -90,12 +98,34 @@ export function finishTrip(trip: Trip, alightAt: number, time: string): Trip {
   const calls = trip.calls ?? [];
   const call = calls[alightAt];
   if (!call) throw new Error('No such stop');
-  const { calls: _calls, ...rest } = trip;
+  const { calls: _calls, line: _line, routeId: _route, gettingOff: _off, stayOn: _stay, ...rest } = trip;
   return {
     ...rest,
     alight: { ...call, time },
     distanceMetres: distanceAlong([trip.board, ...calls.slice(0, alightAt + 1)]),
   };
+}
+
+/** How long after the due time a trip is taken to be over. */
+const ARRIVED_AFTER = 3 * 60_000;
+
+/** The stop you are getting off at. */
+export const getOffIndex = (t: Trip) =>
+  Math.max(0, Math.min((t.calls?.length ?? 1) - 1, t.gettingOff ?? Number.MAX_SAFE_INTEGER));
+
+/**
+ * The finished trip once your stop is reached, or null while still on the way.
+ * headingTo is where the live vehicle says it is, when there is one.
+ */
+export function arrived(trip: Trip, now: number, delaySeconds: number, headingTo: string | undefined, timeZone: string): Trip | null {
+  if (trip.alight || trip.stayOn || !trip.calls?.length) return null;
+  const off = getOffIndex(trip);
+  const due = Date.parse(trip.calls[off]!.time) + delaySeconds * 1000;
+  if (now < due + ARRIVED_AFTER) return null;
+  // a vehicle still short of your stop proves you are not there, however late
+  const at = trip.calls.findIndex((c) => c.stopId === headingTo);
+  if (at >= 0 && at <= off && now < due + 3600_000) return null;
+  return finishTrip(trip, off, localIso(Math.max(Date.parse(trip.board.time), due), timeZone));
 }
 
 export const tripSeconds = (t: Trip) =>

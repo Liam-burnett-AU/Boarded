@@ -3,6 +3,7 @@ import { addDays, localNow } from '../timetable/time';
 import {
   MODE_NAMES, monthStats, newestFirst, readBackup, toBackup, toCsv, tripSeconds, type Trip,
 } from './model';
+import { AUTO_ENDED } from './auto';
 import { give } from './give';
 import { Planned } from './Planned';
 import { restore, tripStore } from './store';
@@ -32,7 +33,12 @@ export function MyTrips() {
         setMessage('Saved trips cannot be read on this phone. Private browsing can cause this.');
       },
     );
-  useEffect(() => void refresh(), []);
+  useEffect(() => {
+    void refresh();
+    // a trip can be ended for you while this page is open
+    window.addEventListener(AUTO_ENDED, refresh);
+    return () => window.removeEventListener(AUTO_ENDED, refresh);
+  }, []);
 
   if (!trips) return <p class="secondary">Loading your trips…</p>;
 

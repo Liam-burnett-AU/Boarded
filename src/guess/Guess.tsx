@@ -6,12 +6,12 @@ import { formatClock, localNow } from '../timetable/time';
 import { give } from '../trips/give';
 import { StartTrip, type Service } from '../trips/StartTrip';
 import { useWakeLock } from '../trips/wake';
-import { analyse, boardedAt, type Analysis, type Found } from './analyse';
-import { SECONDS, useCollect, type Collected } from './collect';
+import { boardedAt, type Analysis, type Found } from './analyse';
+import { RouteSearch } from './RouteSearch';
+import { cancelGuess, EARLIEST, finishNow, SECONDS, startGuess, useGuess, type Collected } from './session';
 import { phoneSpeed, reason, usable, WALKING } from './score';
 
 const ZONE = 'Australia/Brisbane';
-const EARLIEST = 30;
 const NOUN = { train: 'train', bus: 'bus', tram: 'tram', ferry: 'ferry' };
 const BADGE = { train: 'Train', bus: 'Bus', tram: 'Tram', ferry: 'Ferry' };
 
@@ -37,6 +37,7 @@ function service(f: Found, start: { lat: number; lon: number }): Service {
     routeName: f.candidate.mode === 'train' ? lineName(f.seen.latest.routeId) : f.number,
     vehicleLabel: f.seen.latest.label,
     gtfsTripId: f.candidate.id,
+    routeId: f.seen.latest.routeId,
     delaySeconds: f.seen.latest.next?.delay ?? 0,
     from: boardedAt(f, start),
     calls: f.stops.map((s) => ({
@@ -100,41 +101,19 @@ function Recording({ data, result, at }: { data: Collected; result: Analysis; at
 }
 
 export function Guess() {
-  const [phase, setPhase] = useState<'ready' | 'watching' | 'thinking' | 'done'>('ready');
-  const [result, setResult] = useState<Analysis>();
+  const { phase, elapsed, latest, problem, data, result, failed, at } = useGuess();
   const [chosen, setChosen] = useState(0);
-  const [failed, setFailed] = useState(false);
-  const [at, setAt] = useState(0);
-  const { data, elapsed, latest, problem } = useCollect(phase === 'watching');
   const wake = useWakeLock();
 
-  async function finish() {
-    setPhase('thinking');
-    wake.setWanted(false);
-    const now = Date.now() / 1000;
-    setAt(now);
-    try {
-      setResult(await analyse(data.current, now));
-      setFailed(false);
-    } catch (error) {
-      console.warn(error);
-      setFailed(true);
-    }
-    setChosen(0);
-    setPhase('done');
-  }
-
-  useEffect(() => {
-    if (phase === 'watching' && elapsed >= SECONDS) void finish();
-  }, [elapsed, phase]);
+  useEffect(() => setChosen(0), [result]);
+  useEffect(() => wake.setWanted(phase === 'watching'), [phase]);
 
   const start = () => {
-    setResult(undefined);
-    wake.setWanted(true);
-    setPhase('watching');
+    localStorage.setItem('boarded:nearby', 'yes');
+    startGuess();
   };
 
-  if (phase === 'ready') {
+  if (phase === 'idle') {
     return (
       <>
         <p class="panel">
@@ -145,6 +124,7 @@ export function Guess() {
           What am I on?
         </button>
         <p class="secondary">Your location stays on this phone. It works best above ground and after you start moving.</p>
+        <RouteSearch />
       </>
     );
   }
@@ -164,12 +144,13 @@ export function Guess() {
         </section>
         {phase === 'watching' && (
           <>
-            <button type="button" class="wide" disabled={elapsed < EARLIEST || !latest} onClick={finish}>
+            <button type="button" class="wide" disabled={elapsed < EARLIEST || !latest} onClick={finishNow}>
               Guess now
             </button>
-            <button type="button" onClick={() => (wake.setWanted(false), setPhase('ready'))}>
+            <button type="button" onClick={cancelGuess}>
               Cancel
             </button>
+            <RouteSearch />
           </>
         )}
       </>
@@ -178,7 +159,7 @@ export function Guess() {
 
   const found = result?.found ?? [];
   const pick = found[chosen];
-  const samples = usable(data.current.samples);
+  const samples = usable(data.samples);
   const moving = phoneSpeed(samples) > WALKING;
   const verdict = result?.verdict ?? 'weak';
   const delay = pick?.seen.latest.next?.delay ?? null;
@@ -219,7 +200,7 @@ export function Guess() {
             </span>
           </section>
           {pick.stops.length > 1 ? (
-            <StartTrip key={pick.candidate.id} label="Yes, start my trip" service={service(pick, samples[0]!)} />
+            <StartTrip key={pick.candidate.id} label="Yes, start my trip" service={service(pick, samples[0] ?? { lat: 0, lon: 0 })} />
           ) : (
             <p class="note">Its stops are not in the timetable, so a trip cannot be started from here.</p>
           )}
@@ -247,13 +228,11 @@ export function Guess() {
           </ul>
         </>
       )}
-      <a class="row" href="#/map">
-        Pick it myself on the map <span aria-hidden="true">›</span>
-      </a>
+      <RouteSearch />
       <button type="button" onClick={start}>
         Try again
       </button>
-      {result && <Recording data={data.current} result={result} at={at} />}
+      {result && <Recording data={data} result={result} at={at} />}
     </>
   );
 }

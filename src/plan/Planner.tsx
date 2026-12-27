@@ -6,7 +6,7 @@ import { addDays, formatClock, localNow } from '../timetable/time';
 import { loadNetwork } from './data';
 import { importantFor } from './important';
 import { arriveByPlanner } from './arrive';
-import { followRoutes, journeyName, keep, RUN, savedJourneys, storeJourneys, type SavedJourney } from './saved';
+import { followRoutes, journeyName, keep, RUN, toggleCommute, savedJourneys, storeJourneys, type SavedJourney } from './saved';
 import { savedWarnings, useAlerts, Warnings } from './Warnings';
 import { JourneyView } from './JourneyView';
 import { myLocation, PlacePicker, savedPlace } from './PlacePicker';
@@ -243,6 +243,17 @@ export function Planner() {
           }}
         >
           {isSaved ? 'Journey saved' : 'Save this journey for later'}
+        </button>
+      )}
+      {isSaved && current && (
+        <button
+          type="button"
+          aria-pressed={saved.some((j) => journeyName(j) === journeyName(current) && j.commute)}
+          onClick={() => remember(toggleCommute(saved, journeyName(current)))}
+        >
+          {saved.some((j) => journeyName(j) === journeyName(current) && j.commute)
+            ? 'Saved as a commute ✓'
+            : 'I do this regularly: make it a commute'}
         </button>
       )}
       {isSaved && (

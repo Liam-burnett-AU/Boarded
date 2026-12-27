@@ -5,7 +5,7 @@ import { scheduledStops, type StopNames, type TripStop } from '../map/journeys';
 import { joinHops } from '../plan/path';
 import type { PlanStops } from '../timetable/planfile';
 import { fileName } from '../timetable/format';
-import type { Collected, Seen } from './collect';
+import type { Collected, Seen } from './session';
 import { isNear, metres, rank, usable, type Candidate, type Scored, type Verdict } from './score';
 
 export interface Found extends Scored {
@@ -44,6 +44,7 @@ export async function analyse({ samples, vehicles }: Collected, now: number): Pr
         const names: StopNames = map
           ? Object.fromEntries(Object.entries(map.stops).map(([id, [name, , , platform]]) => [id, [id, name, platform]]))
           : reach.stops;
+        c.path = [];
         const stops = (scheduledStops(file, c.id, names) ?? []).map((s) => ({
           ...s,
           lat: places.get(s.id)?.lat ?? 0,

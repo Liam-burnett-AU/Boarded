@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { BoardButton } from '../trips/BoardButton';
 import { delayText } from '../live/motion';
 import { board } from '../timetable/board';
 import { formatClock, localNow } from '../timetable/time';
@@ -26,6 +27,7 @@ type Entry = { time: number; tripId: string; routeId: string; headsign: string }
 /** The next buses at a stop, with live times where TransLink gives them. */
 export function StopPanel({ stopId, name, routeId, numbers, served, timeZone }: Props) {
   const [times, setTimes] = useState<Entry[] | 'failed'>();
+  const [open, setOpen] = useState<string | null>(null);
 
   useEffect(() => {
     let current = true;
@@ -65,6 +67,7 @@ export function StopPanel({ stopId, name, routeId, numbers, served, timeZone }: 
     <>
       <h2>{name}</h2>
       <p class="secondary">
+        {'Tap a time to say you are on it. '}
         {routeId
           ? `Route ${numbers.get(routeId) ?? ''}`
           : served?.length
@@ -78,19 +81,25 @@ export function StopPanel({ stopId, name, routeId, numbers, served, timeZone }: 
       )}
       {Array.isArray(times) && (
         <ol class="stops">
-          {times.map((d) => (
-            <li key={`${d.tripId}:${d.time}`}>
-              <strong class="when">{numbers.get(d.routeId)}</strong>
-              <span>
-                <strong>{d.headsign}</strong>
-                <span class={d.delay !== null && d.delay >= 60 ? 'note' : 'secondary'}>
-                  {d.expected >= 86400 ? 'Tomorrow. ' : ''}
-                  {d.delay === null ? 'Timetable only' : delayText(d.delay)}
-                </span>
-              </span>
-              <strong class="when">{formatClock(d.expected)}</strong>
-            </li>
-          ))}
+          {times.map((d) => {
+            const key = `${d.tripId}:${d.time}`;
+            return (
+              <li key={key} class="choosable">
+                <button type="button" aria-expanded={open === key} onClick={() => setOpen(open === key ? null : key)}>
+                  <strong class="when">{numbers.get(d.routeId)}</strong>
+                  <span>
+                    <strong>{d.headsign}</strong>
+                    <span class={d.delay !== null && d.delay >= 60 ? 'note' : 'secondary'}>
+                      {d.expected >= 86400 ? 'Tomorrow. ' : ''}
+                      {d.delay === null ? 'Timetable only' : delayText(d.delay)}
+                    </span>
+                  </span>
+                  <strong class="when">{formatClock(d.expected)}</strong>
+                </button>
+                {open === key && d.expected < 86400 && <BoardButton tripId={d.tripId} routeId={d.routeId} />}
+              </li>
+            );
+          })}
         </ol>
       )}
     </>
