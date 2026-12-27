@@ -86,6 +86,7 @@ a {
 
 main {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   padding: 0.5rem calc(1rem + var(--safe-right)) calc(72px + var(--safe-bottom))
     calc(1rem + var(--safe-left));
@@ -1004,6 +1005,7 @@ progress {
   z-index: 5;
   inset: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   gap: 0.5rem;
   padding: calc(0.5rem + var(--safe-top)) calc(0.75rem + var(--safe-right))
@@ -1022,7 +1024,11 @@ progress {
   gap: 0.75rem;
 }
 
-.ride-top span {
+.ride-top span:last-child {
+  flex: none;
+}
+
+.ride-top span:first-of-type:not(:last-child) {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -1102,5 +1108,26 @@ progress {
 @media (orientation: landscape) {
   .ride-next {
     min-height: 0;
+  }
+}
+
+/* iPhone gives time boxes a width of their own, which can run off the screen */
+input[type='date'],
+input[type='time'],
+input[type='datetime-local'] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/*
+ * On a Home Screen app, iPhone can lay the page out short by the height of the
+ * status bar, leaving a gap under the tabs. Asking for that much more fixes it.
+ */
+@media (display-mode: standalone) {
+  html {
+    min-height: calc(100% + env(safe-area-inset-top, 0px));
   }
 }
