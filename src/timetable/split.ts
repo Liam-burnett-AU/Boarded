@@ -297,7 +297,7 @@ export async function split(options: SplitOptions) {
       });
     });
   const drawn = railMap(lines, platforms, ends, region);
-  const { hops, served, hopServices, stationServices } = lineHops(runs, (a, b) => reach.hops[`${a}>${b}`]);
+  const { hops, served: servedBy, hopServices, stationServices } = lineHops(runs, (a, b) => reach.hops[`${a}>${b}`]);
   // so a part closed line can be told from the part still running
   const days: Record<string, { hops: string; stations: string }> = {};
   const from = localNow(options.timeZone, new Date(options.builtAt)).date;
@@ -310,7 +310,7 @@ export async function split(options: SplitOptions) {
       stations: flags(drawn.stations.map((s) => stationServices.get(s[4]) ?? new Set())),
     };
   }
-  write('rail.json', { ...drawn, hops, served, days });
+  write('rail.json', { ...drawn, hops, served: servedBy, days });
 
   const served = new Map<string, Set<string>>();
   for (const [routeId, { file }] of byRoute) {
