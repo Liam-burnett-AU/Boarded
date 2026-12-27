@@ -985,3 +985,122 @@ progress {
 .swatch.closed {
   background: repeating-linear-gradient(90deg, #ff2a2a 0 6px, #0b0c1e 6px 9px);
 }
+
+.ride-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  border-radius: 12px;
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* the whole screen: stacked when upright, side by side on its side */
+.ride {
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: calc(0.5rem + var(--safe-top)) calc(0.75rem + var(--safe-right))
+    calc(0.5rem + var(--safe-bottom)) calc(0.75rem + var(--safe-left));
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.ride ~ .auto {
+  display: none;
+}
+
+.ride-top {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ride-top span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ride-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+@media (orientation: landscape) {
+  .ride-body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+
+.ride-next {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 34vh;
+  overflow: hidden;
+  padding: 0.75rem 1rem;
+  border-radius: 14px;
+  background: var(--primary, #28265c);
+}
+
+.ride-next.off {
+  border: 4px solid #ffc062;
+}
+
+.ride-next .ride-stop {
+  font-size: clamp(1.5rem, 4.5vmax, 2.6rem);
+  line-height: 1.1;
+}
+
+.ride-next .ride-count {
+  font-size: clamp(2.2rem, 8vmax, 4rem);
+  line-height: 1;
+}
+
+.ride-map {
+  position: relative;
+  min-height: 0;
+}
+
+.ride-map .long-map {
+  height: 100%;
+  margin: 0;
+}
+
+.ride-estimate,
+.ride-zoom {
+  position: absolute;
+  z-index: 3;
+  top: 0.5rem;
+}
+
+.ride-estimate {
+  left: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 0.8rem;
+}
+
+.ride-zoom {
+  right: 0.5rem;
+}
+
+@media (orientation: landscape) {
+  .ride-next {
+    min-height: 0;
+  }
+}

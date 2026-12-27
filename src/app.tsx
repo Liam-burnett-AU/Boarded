@@ -11,6 +11,7 @@ import { Planner } from './plan/Planner';
 import { AddTrip } from './trips/AddTrip';
 import { MyTrips } from './trips/MyTrips';
 import { OnBoard } from './trips/OnBoard';
+import { RideView } from './trips/RideView';
 import { currentDevice, shouldShowInstallGuide } from './platform';
 import { LongDistanceList, LongDistanceService, SERVICES } from './long/LongDistance';
 import { isLongDistance, parentOf, parseHash, TABS, type Path } from './router';
@@ -138,6 +139,15 @@ export function App() {
             : path === '/search'
           ? 'Plan a trip'
           : (TABS.find((t) => t.path === path)?.label ?? 'About');
+
+  if (path === '/trips/ride') {
+    return (
+      <>
+        <RideView onBack={goBack} />
+        <AutoNotice />
+      </>
+    );
+  }
 
   if (path in LIVE_MAPS) {
     const Live = LIVE_MAPS[path as keyof typeof LIVE_MAPS];

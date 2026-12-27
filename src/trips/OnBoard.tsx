@@ -2,11 +2,12 @@
 import { useEffect, useState } from 'preact/hooks';
 import { lazy } from '../lazy';
 import { delayText } from '../live/motion';
-import type { Vehicle, VehiclesResponse } from '../live/types';
+import type { Vehicle } from '../live/types';
 import { AUTO_ENDED } from './auto';
 import { endTime, finishTrip, getOffIndex, localIso, MODE_NAMES, type Trip } from './model';
 import { askToNotify, canNotify, notifying } from './notify';
 import { activeTrip, tripStore } from './store';
+import { useTripVehicle } from './useTripVehicle';
 import { useWakeLock } from './wake';
 
 const TripMap = lazy<{ trip: Trip; off: string; vehicle: Vehicle | undefined }>(() => import('./TripMap'));
@@ -17,10 +18,10 @@ export function OnBoard() {
   const [trip, setTrip] = useState<Trip | null>();
   const [time, setTime] = useState('');
   const [finishing, setFinishing] = useState(false);
-  const [vehicle, setVehicle] = useState<Vehicle>();
   const [now, setNow] = useState(Date.now());
   const [told, setTold] = useState(notifying);
   const wake = useWakeLock();
+  const vehicle = useTripVehicle(trip);
 
   const reload = () => activeTrip().then((t) => setTrip(t ?? null), () => setTrip(null));
   useEffect(() => {
@@ -32,29 +33,6 @@ export function OnBoard() {
       window.clearInterval(tick);
     };
   }, []);
-
-  useEffect(() => {
-    if (!trip || trip.mode === 'long') return;
-    let current = true;
-    async function refresh() {
-      setNow(Date.now());
-      try {
-        // every vehicle of this type is asked for, so the server cannot tell which one you are on
-        const response = await fetch(`./api/seq/vehicles?mode=${trip!.mode}`);
-        if (!response.ok) return;
-        const data: VehiclesResponse = await response.json();
-        if (current) setVehicle(data.vehicles.find((v) => v.tripId === trip!.gtfsTripId));
-      } catch {
-        // the saved times still stand
-      }
-    }
-    void refresh();
-    const timer = window.setInterval(refresh, 15_000);
-    return () => {
-      current = false;
-      window.clearInterval(timer);
-    };
-  }, [trip?.id]);
 
   if (trip === undefined) return <p class="secondary">Loading…</p>;
   const calls = trip?.calls ?? [];
@@ -106,6 +84,9 @@ export function OnBoard() {
           {vehicle?.next?.delay != null || trip.delaySeconds ? delayText(late) : 'Timetable time'}
         </span>
       </section>
+      <a class="wide ride-button" href="#/trips/ride">
+        Ride view: big next stop and map
+      </a>
       <p class="secondary">
         {trip.stayOn
           ? 'Tap the button below when you get off.'

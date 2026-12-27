@@ -3,6 +3,7 @@ import { LngLatBounds, type Map as MapLibre } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Reach, RouteMapFile, Vehicle } from '../live/types';
 import { createMap } from '../map/base';
+import { estimatePosition } from '../map/estimate';
 import { load } from '../map/data';
 import { glidingPins } from '../map/pins';
 import { joinHops } from '../plan/path';
@@ -14,13 +15,18 @@ interface Props {
   /** stop ID you are getting off at */
   off: string;
   vehicle: Vehicle | undefined;
+  /** the ride view: keeps your vehicle in the middle, with a button for the whole line */
+  ride?: { late: number } | undefined;
 }
 
-export default function TripMap({ trip, off, vehicle }: Props) {
+export default function TripMap({ trip, off, vehicle, ride }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const pins = useRef<ReturnType<typeof glidingPins> | null>(null);
   const mapRef = useRef<MapLibre | null>(null);
   const [ready, setReady] = useState(false);
+  const [whole, setWhole] = useState(false);
+  const [now, setNow] = useState(Date.now());
+  const hops = useRef<(a: string, b: string) => [number, number][] | undefined>(() => undefined);
   const stops = trip.line ?? [trip.board, ...(trip.calls ?? [])];
 
   useEffect(() => {
@@ -28,6 +34,15 @@ export default function TripMap({ trip, off, vehicle }: Props) {
     if (!map) return;
     mapRef.current = map;
     pins.current = glidingPins(map);
+    if (ride) {
+      // it follows you, so a stray touch cannot move it off
+      map.dragPan.disable();
+      map.scrollZoom.disable();
+      map.boxZoom.disable();
+      map.doubleClickZoom.disable();
+      map.touchZoomRotate.disable();
+      map.keyboard.disable();
+    }
     const placed = stops.filter((s) => s.lat);
     const bounds = new LngLatBounds();
     for (const s of placed) bounds.extend([s.lon, s.lat]);
@@ -96,6 +111,7 @@ export default function TripMap({ trip, off, vehicle }: Props) {
           const route = await load<RouteMapFile>(`routemap/${fileName(id)}.json`);
           hop = (a, b) => route.hops[`${a}>${b}`];
         }
+        hops.current = hop!;
         const path = joinHops(placed.map((s) => ({ id: s.stopId, lat: s.lat, lon: s.lon })), hop);
         const source = mapRef.current === map ? map.getSource('line') : undefined;
         (source as import('maplibre-gl').GeoJSONSource | undefined)?.setData({
@@ -111,13 +127,67 @@ export default function TripMap({ trip, off, vehicle }: Props) {
     };
   }, [trip.id]);
 
+  // with no live report, the timetable says roughly where you are
+  useEffect(() => {
+    if (!ride || vehicle) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 5000);
+    return () => window.clearInterval(timer);
+  }, [Boolean(ride), Boolean(vehicle)]);
+
+  const place = (id: string): [number, number] | undefined => {
+    const stop = stops.find((s) => s.stopId === id);
+    return stop?.lat ? [stop.lon, stop.lat] : undefined;
+  };
+  const guess =
+    ride && !vehicle
+      ? estimatePosition(
+          {
+            tripId: trip.gtfsTripId,
+            headsign: '',
+            start: 0,
+            end: 0,
+            stops: stops.map((s) => s.stopId),
+            times: stops.map((s) => Date.parse(s.time) / 1000 + ride.late),
+          },
+          now / 1000,
+          place,
+          (a, b) => hops.current(a, b),
+        )
+      : null;
+  const at: [number, number] | null = vehicle ? [vehicle.lon, vehicle.lat] : guess;
+
   useEffect(() => {
     pins.current?.set(
-      vehicle
-        ? [{ id: vehicle.id, lat: vehicle.lat, lon: vehicle.lon, label: 'You', look: 'next', time: vehicle.time }]
+      at
+        ? [{
+            id: 'you',
+            lon: at[0],
+            lat: at[1],
+            label: 'You',
+            look: vehicle ? 'next' : 'next estimated',
+            time: vehicle ? vehicle.time : now / 1000,
+          }]
         : [],
     );
-  }, [ready, vehicle?.lat, vehicle?.lon, vehicle?.time]);
+    if (ride && !whole && at) mapRef.current?.easeTo({ center: at, zoom: 14, duration: 1000 });
+  }, [ready, at?.[0], at?.[1], whole]);
 
-  return <div ref={container} class="long-map" role="application" aria-label="Map of the stops on this service" />;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ride || !whole) return;
+    const bounds = new LngLatBounds();
+    for (const s of stops) if (s.lat) bounds.extend([s.lon, s.lat]);
+    if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: 30, maxZoom: 15 });
+  }, [whole]);
+
+  if (!ride) return <div ref={container} class="long-map" role="application" aria-label="Map of the stops on this service" />;
+  return (
+    <div class="ride-map">
+      <div ref={container} class="long-map" role="application" aria-label="Where you are on the line" />
+      {!vehicle && <span class="ride-estimate">Estimated from the timetable</span>}
+      <button type="button" class="ride-zoom" onClick={() => setWhole(!whole)}>
+        {whole ? 'Follow me' : 'Whole line'}
+      </button>
+    </div>
+  );
 }
