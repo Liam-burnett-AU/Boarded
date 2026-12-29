@@ -3,7 +3,8 @@ import { LngLatBounds, Map as MapLibre, setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { platformLabel, trainLabel } from './label';
-import { BASE_STYLE } from './style';
+import { isLight } from '../settings/theme';
+import { BASE_STYLE, LIGHT_STYLE } from './style';
 
 setWorkerUrl(workerUrl);
 
@@ -13,7 +14,7 @@ export function createMap(container: HTMLElement): MapLibre | null {
   try {
     map = new MapLibre({
       container,
-      style: BASE_STYLE,
+      style: isLight() ? LIGHT_STYLE : BASE_STYLE,
       bounds: new LngLatBounds([152.75, -27.75], [153.3, -27.15]),
       attributionControl: { compact: true },
       dragRotate: false,
@@ -25,6 +26,7 @@ export function createMap(container: HTMLElement): MapLibre | null {
     return null;
   }
   map.touchZoomRotate.disableRotation();
+  if (isLight()) map.on('styledata', () => daylightLabels(map));
   const ratio = Math.min(3, window.devicePixelRatio || 1);
   // image names: t:colour:text for a tag, s: for the chosen one, p:number for a platform
   map.setMissingStyleImageResolver((id) => {
@@ -46,4 +48,13 @@ export function near(map: MapLibre, point: { x: number; y: number }, layers: str
     [[point.x - 22, point.y - 22], [point.x + 22, point.y + 22]],
     { layers: layers.filter((id) => map.getLayer(id)) },
   )[0];
+}
+
+/** Every map adds its own labels, pale for a dark map: turn them over for a light one. */
+function daylightLabels(map: MapLibre) {
+  for (const layer of map.getStyle()?.layers ?? []) {
+    if (layer.type !== 'symbol' || layer.paint?.['text-halo-color'] !== '#0b0c1e') continue;
+    map.setPaintProperty(layer.id, 'text-color', '#0b0c1e');
+    map.setPaintProperty(layer.id, 'text-halo-color', '#ffffff');
+  }
 }

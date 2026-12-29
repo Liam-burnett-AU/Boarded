@@ -117,3 +117,22 @@ export const BASE_STYLE: StyleSpecification = {
     },
   ],
 };
+
+/** The same map in daylight colours. */
+const DAY: Record<string, string> = {
+  '#0b0c1e': '#ffffff',
+  '#11132a': '#eef0f6',
+  '#1a1d3c': '#dde0ec',
+  '#1c2b52': '#b9d5f2',
+  '#1f2247': '#ffffff',
+  '#3d5c93': '#b4bbd4',
+  '#4a5289': '#c3c8dc',
+  '#5a6ca8': '#8b94b8',
+  '#8f9cc4': '#4d587c',
+  '#a9b9dc': '#3b4a70',
+  '#ffffff': '#0b0c1e',
+};
+
+export const LIGHT_STYLE = JSON.parse(
+  JSON.stringify(BASE_STYLE).replace(/#[0-9a-f]{6}/g, (colour) => DAY[colour] ?? colour),
+) as StyleSpecification;

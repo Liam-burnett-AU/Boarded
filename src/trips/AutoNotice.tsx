@@ -1,4 +1,5 @@
 /** Says a trip was ended for you, and puts it back if that was wrong. */
+import { tr } from '../i18n';
 import { useEffect, useState } from 'preact/hooks';
 import { AUTO_ENDED, watchTrips } from './auto';
 import { getOffIndex, type Trip } from './model';
@@ -33,11 +34,11 @@ export function AutoNotice() {
   return (
     <div class="auto" role="status">
       <p>
-        <strong>Trip saved.</strong> You reached {ended.calls[getOffIndex(ended)]?.stopName}.
+        <strong>{tr("Trip saved.")}</strong> {tr(" You reached {0}.", ended.calls[getOffIndex(ended)]?.stopName)}
       </p>
       <div class="choices">
         <button type="button" onClick={close}>
-          OK
+          {tr("OK")}
         </button>
         <button
           type="button"
@@ -49,7 +50,7 @@ export function AutoNotice() {
             });
           }}
         >
-          I’m still on board
+          {tr("I’m still on board")}
         </button>
       </div>
     </div>

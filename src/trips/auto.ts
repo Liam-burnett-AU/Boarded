@@ -1,4 +1,5 @@
 /** Ends a trip for you when your stop is reached, and tells you before it. */
+import { tr } from '../i18n/index.ts';
 import type { VehiclesResponse } from '../live/types';
 import { arrived, getOffIndex, type Trip } from './model';
 import { notify } from './notify';
@@ -32,7 +33,7 @@ export async function checkTrip(): Promise<void> {
   const due = Date.parse(stop.time) + delay * 1000;
   const now = Date.now();
   if (now >= due - WARN && now < due + WARN) {
-    void notify('Your stop is next', `Get ready to get off at ${stop.stopName}.`, `soon:${trip.id}`);
+    void notify(tr("Your stop is next"), tr("Get ready to get off at {0}.", stop.stopName), `soon:${trip.id}`);
   }
   const done = arrived(trip, now, delay, vehicle?.stopId, ZONE);
   if (!done) return;
@@ -40,7 +41,7 @@ export async function checkTrip(): Promise<void> {
   if ((await activeTrip())?.id !== trip.id) return;
   await tripStore.save(done);
   localStorage.setItem(AUTO_ENDED, JSON.stringify(trip));
-  void notify('Trip saved', `You reached ${stop.stopName}.`, `done:${trip.id}`);
+  void notify(tr("Trip saved"), tr("You reached {0}.", stop.stopName), `done:${trip.id}`);
   window.dispatchEvent(new Event(AUTO_ENDED));
 }
 

@@ -1,4 +1,5 @@
 /** Where the long distance trains go. No live positions: there is no feed for them. */
+import { tr } from '../i18n';
 import { LngLatBounds } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { createMap } from '../map/base';
@@ -94,8 +95,8 @@ export default function LongMap({ service }: { service?: string | undefined }) {
 
   return (
     <>
-      <div ref={container} class="long-map" role="application" aria-label="Map of long distance train routes" />
-      {failed && <p class="note">This device cannot draw the map.</p>}
+      <div ref={container} class="long-map" role="application" aria-label={tr("Map of long distance train routes")} />
+      {failed && <p class="note">{tr("This device cannot draw the map.")}</p>}
     </>
   );
 }

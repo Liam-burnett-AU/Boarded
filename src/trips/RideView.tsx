@@ -1,4 +1,5 @@
 /** A screen to glance at while riding: the next stop beside the map, staying on. */
+import { tr } from '../i18n';
 import { useEffect, useState } from 'preact/hooks';
 import { lazy } from '../lazy';
 import type { Vehicle } from '../live/types';
@@ -46,29 +47,29 @@ export function RideView({ onBack }: { onBack(): void }) {
     <div class="ride">
       <div class="ride-top">
         <button type="button" class="back" onClick={onBack}>
-          <span aria-hidden="true">‹</span> Back
+          <span aria-hidden="true">‹</span> {tr(" Back")}
         </button>
         <span class="secondary">
-          {trip && `${MODE_NAMES[trip.mode]} ${trip.vehicleLabel} · ${trip.routeName}`}
+          {trip && `${tr(MODE_NAMES[trip.mode])} ${trip.vehicleLabel} · ${trip.routeName}`}
         </span>
         <span class="secondary">
-          {!wake.supported || wake.refused ? 'Screen may sleep' : 'Screen on'}
+          {!wake.supported || wake.refused ? tr("Screen may sleep") : tr("Screen on")}
         </span>
       </div>
 
       {trip && calls.length ? (
         <div class="ride-body">
           <section class={after === 0 ? 'ride-next off' : 'ride-next'} aria-live="polite">
-            <span class="secondary">{after === 0 ? 'Get off next' : 'Next stop'}</span>
+            <span class="secondary">{after === 0 ? tr("Get off next") : tr("Next stop")}</span>
             <strong class="ride-stop">{calls[shown]!.stopName}</strong>
-            <strong class="ride-count">{minutes < 1 ? 'Now' : `${minutes} min`}</strong>
+            <strong class="ride-count">{minutes < 1 ? tr("Now") : `${minutes} min`}</strong>
             <span>
               {localIso(due(shown), 'Australia/Brisbane').slice(11, 16)}
-              {calls[shown]!.platform && ` · Platform ${calls[shown]!.platform}`}
+              {calls[shown]!.platform && tr(" · Platform {0}", calls[shown]!.platform)}
             </span>
             {after > 0 && (
               <span class="secondary">
-                You get off at {calls[off]!.stopName}, {after} {after === 1 ? 'stop' : 'stops'} later
+                {tr("You get off at {0}, {1} {2} later", calls[off]!.stopName, after, after === 1 ? 'stop' : 'stops')}
               </span>
             )}
           </section>
@@ -77,11 +78,11 @@ export function RideView({ onBack }: { onBack(): void }) {
             off={calls[off]!.stopId}
             vehicle={vehicle}
             ride={{ late }}
-            fallback={<p class="secondary">Loading the map…</p>}
+            fallback={<p class="secondary">{tr("Loading the map…")}</p>}
           />
         </div>
       ) : (
-        <p class="panel">{trip === undefined ? 'Loading…' : 'No trip is under way. Your trips are in the Trips tab.'}</p>
+        <p class="panel">{trip === undefined ? tr("Loading…") : tr("No trip is under way. Your trips are in the Trips tab.")}</p>
       )}
     </div>
   );

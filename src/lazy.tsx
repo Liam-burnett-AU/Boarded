@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import type { ComponentType, VNode } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 
@@ -28,9 +29,9 @@ export function lazy<P extends object = object>(load: () => Promise<{ default: C
     if (state.failed) {
       return (
         <div class="offline floating" role="alert">
-          <p>The map could not load. Check your connection.</p>
+          <p>{tr("The map could not load. Check your connection.")}</p>
           <button type="button" onClick={() => location.reload()}>
-            Try again
+            {tr("Try again")}
           </button>
         </div>
       );

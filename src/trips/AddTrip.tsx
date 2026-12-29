@@ -1,4 +1,5 @@
 /** Writing a trip in by hand, such as on a long distance train. */
+import { tr } from '../i18n';
 import { useState } from 'preact/hooks';
 import { localNow } from '../timetable/time';
 import { localIso, MODE_NAMES, MODES, SCHEMA_VERSION, type End, type TripMode } from './model';
@@ -24,7 +25,7 @@ export function AddTrip() {
 
   async function save(event: Event) {
     event.preventDefault();
-    if (Object.values(form).some((v) => !v.trim())) return setProblem('Fill in every box.');
+    if (Object.values(form).some((v) => !v.trim())) return setProblem(tr("Fill in every box."));
     // Queensland has no daylight saving; a second region will need its own zone here
     const on = Date.parse(`${form.date}T${form.on}:00+10:00`);
     let off = Date.parse(`${form.date}T${form.off}:00+10:00`);
@@ -52,29 +53,29 @@ export function AddTrip() {
       location.hash = '#/trips';
     } catch (error) {
       console.warn(error);
-      setProblem('The trip could not be saved on this phone.');
+      setProblem(tr("The trip could not be saved on this phone."));
     }
   }
 
   return (
     <form class="panel picker" onSubmit={save}>
       <label>
-        Type
+        {tr("Type")}
         <select value={mode} onChange={(e) => setMode(e.currentTarget.value as TripMode)}>
           {MODES.map((m) => (
-            <option value={m}>{MODE_NAMES[m]}</option>
+            <option value={m}>{tr(MODE_NAMES[m])}</option>
           ))}
         </select>
       </label>
-      {field('route', 'Route or service')}
-      {field('from', 'Got on at')}
-      {field('to', 'Got off at')}
-      {field('date', 'Date', 'date')}
-      {field('on', 'Time you got on', 'time')}
-      {field('off', 'Time you got off', 'time')}
+      {field('route', tr("Route or service"))}
+      {field('from', tr("Got on at"))}
+      {field('to', tr("Got off at"))}
+      {field('date', tr("Date"), 'date')}
+      {field('on', tr("Time you got on"), 'time')}
+      {field('off', tr("Time you got off"), 'time')}
       {problem && <p class="note">{problem}</p>}
       <button type="submit" class="wide">
-        Save trip
+        {tr("Save trip")}
       </button>
     </form>
   );

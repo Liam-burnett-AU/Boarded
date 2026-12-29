@@ -1,4 +1,5 @@
 /** Find the service yourself by its number or line, and say you are on it. */
+import { tr } from '../i18n';
 import { useEffect, useState } from 'preact/hooks';
 import { lineName } from '../live/lines';
 import type { RouteList, Vehicle, VehiclesResponse } from '../live/types';
@@ -35,7 +36,7 @@ async function search(text: string): Promise<Choice[]> {
     .map((v): Choice => ({
       tripId: v.tripId,
       routeId: v.routeId,
-      title: `Train ${v.label}`,
+      title: tr("Train {0}", v.label),
       detail: `${lineName(v.routeId)}${v.next ? `, next ${v.next.name}` : ''}`,
       vehicle: v,
     }));
@@ -55,7 +56,7 @@ async function search(text: string): Promise<Choice[]> {
         tripId: t.tripId,
         routeId,
         title: `${number} towards ${t.headsign}`,
-        detail: `${live.has(t.tripId) ? 'On the map now' : 'Timetable only'}, ${t.start > seconds ? 'leaves' : 'left'} ${formatClock(t.start)}`,
+        detail: `${live.has(t.tripId) ? tr("On the map now") : tr("Timetable only")}, ${t.start > seconds ? 'leaves' : 'left'} ${formatClock(t.start)}`,
         vehicle: live.get(t.tripId),
       }));
     }),
@@ -88,12 +89,12 @@ export function RouteSearch() {
   return (
     <section class="panel picker">
       <label>
-        Know it? Search a route number, train number or line
+        {tr("Know it? Search a route number, train number or line")}
         <input type="search" autocomplete="off" value={text} onInput={(e) => setText(e.currentTarget.value)} />
       </label>
-      {choices === 'searching' && <p class="secondary">Searching…</p>}
-      {choices === 'failed' && <p class="note">Could not search. Check your connection.</p>}
-      {Array.isArray(choices) && !choices.length && <p class="secondary">Nothing by that name is running now.</p>}
+      {choices === 'searching' && <p class="secondary">{tr("Searching…")}</p>}
+      {choices === 'failed' && <p class="note">{tr("Could not search. Check your connection.")}</p>}
+      {Array.isArray(choices) && !choices.length && <p class="secondary">{tr("Nothing by that name is running now.")}</p>}
       {Array.isArray(choices) && (
         <ul class="board">
           {choices.map((c) => (

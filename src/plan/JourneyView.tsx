@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { lazy } from '../lazy';
 import { delayText } from '../live/motion';
@@ -20,17 +21,17 @@ type Ride = Extract<Leg, { kind: 'ride' }>;
 
 /** What to say about where the vehicle is, before you are on it. */
 export function whereText(ride: Ride, live: LegLive | null | undefined, now: number | null): string {
-  if (ride.type === LONG_DISTANCE) return 'No live location. Book before you travel.';
+  if (ride.type === LONG_DISTANCE) return tr("No live location. Book before you travel.");
   const word = MODE_OF[ride.type] ?? 'vehicle';
-  if (now === null) return 'Timetable times';
-  if (!live) return 'Checking where it is…';
-  if (!live.vehicle) return `Your ${word} is not showing on the map yet`;
-  if (live.away === null) return `Your ${word} is on its way`;
-  if (live.away > 1) return `Your ${word} is ${live.away} stops away`;
-  if (live.away === 1) return `Your ${word} is 1 stop away`;
-  if (live.away === 0) return `Your ${word} is arriving at your stop`;
+  if (now === null) return tr("Timetable times");
+  if (!live) return tr("Checking where it is…");
+  if (!live.vehicle) return tr("Your {0} is not showing on the map yet", word);
+  if (live.away === null) return tr("Your {0} is on its way", word);
+  if (live.away > 1) return tr("Your {0} is {1} stops away", word, live.away);
+  if (live.away === 1) return tr("Your {0} is 1 stop away", word);
+  if (live.away === 0) return tr("Your {0} is arriving at your stop", word);
   // a report that disagrees with the clock by much is not worth repeating
-  return now >= ride.start - 120 ? `Your ${word} has left this stop` : `Your ${word} is on its way`;
+  return now >= ride.start - 120 ? tr("Your {0} has left this stop", word) : tr("Your {0} is on its way", word);
 }
 
 interface Props {
@@ -84,18 +85,16 @@ export function JourneyView({ journey, stops, network, now }: Props) {
         journey={journey}
         focus={focus}
         vehicles={vehicles}
-        fallback={<p class="secondary">Loading the map…</p>}
+        fallback={<p class="secondary">{tr("Loading the map…")}</p>}
       />
       {today && riding && leg && (
         <p class="secondary">
           {vehicles.length
-            ? `${
-                vehicles.some((v) => v.next)
+            ? tr("{0} Others shown are the {1} after it, and faded ones have passed your stop.", vehicles.some((v) => v.next)
                   ? `“Next” is the ${word} you can catch.`
-                  : `No ${word} on the map can still be caught.`
-              } Others shown are the ${plural} after it, and faded ones have passed your stop.`
+                  : `No ${word} on the map can still be caught.`, plural)
             : riding.type in MODE_OF
-              ? `No live ${plural} for this part yet.`
+              ? tr("No live {0} for this part yet.", plural)
               : ''}
         </p>
       )}
@@ -104,7 +103,7 @@ export function JourneyView({ journey, stops, network, now }: Props) {
           if (l.kind === 'walk') {
             return (
               <li class="walk">
-                Walk {minutes(l.end - l.start)} to {i === journey.legs.length - 1 ? l.to.name : baseName(l.to.name)}
+                {tr("Walk {0} to {1}", minutes(l.end - l.start), i === journey.legs.length - 1 ? l.to.name : baseName(l.to.name))}
               </li>
             );
           }
@@ -120,20 +119,19 @@ export function JourneyView({ journey, stops, network, now }: Props) {
             <li class={i === focus ? 'here' : ''}>
               <button type="button" aria-pressed={i === focus} onClick={() => setPicked(i)}>
                 <strong class="name">{rideName(l)}</strong>
-                <span class="secondary">Towards {baseName(l.towards)}</span>
+                <span class="secondary">{tr("Towards {0}", baseName(l.towards))}</span>
                 <span>
-                  <strong>{formatClock(l.start + (late ?? 0))}</strong> get on at {l.stops[0]!.name}
+                  <strong>{formatClock(l.start + (late ?? 0))}</strong> {tr(" get on at {0}", l.stops[0]!.name)}
                 </span>
                 <span>
-                  <strong>{formatClock(l.end + (found?.lateOff ?? late ?? 0))}</strong> get off at{' '}
-                  {l.stops.at(-1)!.name}
+                  <strong>{formatClock(l.end + (found?.lateOff ?? late ?? 0))}</strong> {tr(" get off at {0}", l.stops.at(-1)!.name)}
                 </span>
                 <span class="secondary">
                   {count === 1 ? '1 stop' : `${count} stops`}
                   {late !== null && `. ${delayText(late)}`}
                 </span>
                 <span class="status">{whereText(l, found, now)}</span>
-                {missed && <span class="note">You may miss the next one. Search again nearer the time.</span>}
+                {missed && <span class="note">{tr("You may miss the next one. Search again nearer the time.")}</span>}
               </button>
               {today && i === focus && (
                 <StartTrip

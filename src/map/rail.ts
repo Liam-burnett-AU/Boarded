@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts';
 import type { Feature, GeoJsonProperties } from 'geojson';
 import type { ExpressionSpecification, GeoJSONSource, Map as MapLibre } from 'maplibre-gl';
 import type { RailMap } from '../live/types';
@@ -143,7 +144,7 @@ export function showClosures(map: MapLibre, rail: RailMap, shut: Closures) {
       ...tracks.map((path): Feature => ({
         type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: path },
       })),
-      ...stations.map(([name, lon, lat, , id]) => point(lon, lat, { id, name, label: `✕ ${name} closed` })),
+      ...stations.map(([name, lon, lat, , id]) => point(lon, lat, { id, name, label: tr('✕ {0} closed', name) })),
     ],
   };
   const source = map.getSource('closed') as GeoJSONSource | undefined;

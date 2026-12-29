@@ -1,4 +1,5 @@
 /** From here to there. Everything is worked out on the phone. */
+import { tr } from '../i18n';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { GO, type Go } from '../fireworks/plan';
 import type { Reach } from '../live/types';
@@ -67,17 +68,17 @@ export function Planner() {
 
   async function search(wantedFrom: Place | null = from, wantedTo: Place | null = to, byArrival = arriving) {
     setProblem('');
-    if (byArrival && !when) return setProblem('Choose the time you want to get there.');
+    if (byArrival && !when) return setProblem(tr("Choose the time you want to get there."));
     let start = wantedFrom;
     if (!start) {
       try {
         start = await myLocation();
         setFrom(start);
       } catch {
-        return setProblem('Choose where you are starting from.');
+        return setProblem(tr("Choose where you are starting from."));
       }
     }
-    if (!wantedTo) return setProblem('Choose where you are going.');
+    if (!wantedTo) return setProblem(tr("Choose where you are going."));
     setBusy(true);
     try {
       const today = localNow(ZONE);
@@ -102,7 +103,7 @@ export function Planner() {
       setChosen(journeys.length ? 0 : null);
     } catch (error) {
       console.warn(error);
-      setProblem('The timetable for that day could not be loaded. Pick a day within the next week, and check your connection.');
+      setProblem(tr("The timetable for that day could not be loaded. Pick a day within the next week, and check your connection."));
     } finally {
       setBusy(false);
     }
@@ -160,8 +161,8 @@ export function Planner() {
   return (
     <>
       {saved.length > 0 && (
-        <section class="saved" aria-label="Saved journeys">
-          <p class="secondary">Saved journeys</p>
+        <section class="saved" aria-label={tr("Saved journeys")}>
+          <p class="secondary">{tr("Saved journeys")}</p>
           {saved.map((j) => (
             <div class="saved-item" key={journeyName(j)}>
             <div class="saved-row">
@@ -170,7 +171,7 @@ export function Planner() {
               </button>
               <button
                 type="button"
-                aria-label={`Remove ${journeyName(j)}`}
+                aria-label={tr("Remove {0}", journeyName(j))}
                 onClick={() => remember(saved.filter((other) => other !== j))}
               >
                 ✕
@@ -181,8 +182,8 @@ export function Planner() {
           ))}
         </section>
       )}
-      <PlacePicker label="From" value={from} onChange={change(setFrom)} />
-      <PlacePicker label="To" value={to} onChange={change(setTo)} />
+      <PlacePicker label={tr("From")} value={from} onChange={change(setFrom)} />
+      <PlacePicker label={tr("To")} value={to} onChange={change(setTo)} />
       <div class="choices">
         <button
           type="button"
@@ -192,24 +193,24 @@ export function Planner() {
           }}
           disabled={!from || !to}
         >
-          Swap
+          {tr("Swap")}
         </button>
         {home && to?.name !== 'Home' && (
           <button type="button" onClick={() => change(setTo)(home)}>
-            Take me home
+            {tr("Take me home")}
           </button>
         )}
       </div>
-      <div class="ways" role="group" aria-label="Time">
+      <div class="ways" role="group" aria-label={tr("Time")}>
         <button type="button" class={arriving ? '' : 'on'} aria-pressed={!arriving} onClick={() => setArriving(false)}>
-          Leave at
+          {tr("Leave at")}
         </button>
         <button type="button" class={arriving ? 'on' : ''} aria-pressed={arriving} onClick={() => setArriving(true)}>
-          Arrive by
+          {tr("Arrive by")}
         </button>
       </div>
       <label class="secondary" for="leave-at">
-        {arriving ? 'When you need to get there' : 'Leave at (blank means now)'}
+        {arriving ? tr("When you need to get there") : tr("Leave at (blank means now)")}
       </label>
       <input
         id="leave-at"
@@ -220,26 +221,25 @@ export function Planner() {
         onInput={(e) => setWhen(e.currentTarget.value)}
       />
       <button type="button" class="wide" disabled={busy} onClick={() => search()}>
-        {busy ? 'Searching…' : 'Find my way'}
+        {busy ? tr("Searching…") : tr("Find my way")}
       </button>
       {problem && <p class="note">{problem}</p>}
 
       {result && !result.journeys.length && (
-        <p class="panel">No way there was found for that time. Try another time or a nearby stop.</p>
+        <p class="panel">{tr("No way there was found for that time. Try another time or a nearby stop.")}</p>
       )}
       {result?.journeys.map((j, i) => (
         <button type="button" class={`option${i === chosen ? ' on' : ''}`} aria-pressed={i === chosen} onClick={() => setChosen(i)}>
           <span class="times-line">
             <strong>
-              {formatClock(j.start)} to {formatClock(j.end)}
-              {j.end >= 86400 && j.start < 86400 ? ' (next day)' : ''}
+              {tr("{0} to {1}{2}", formatClock(j.start), formatClock(j.end), j.end >= 86400 && j.start < 86400 ? tr(" (next day)") : '')}
             </strong>
             <span>{minutes(j.end - j.start)}</span>
           </span>
-          {warnings(j).length > 0 && <span class="note">⚠ Important alert for this trip</span>}
+          {warnings(j).length > 0 && <span class="note">{tr("⚠ Important alert for this trip")}</span>}
           <span class="secondary">
             {j.legs
-              .map((l) => (l.kind === 'walk' ? (j.legs.length === 1 ? 'Walk all the way' : 'Walk') : rideTag(l)))
+              .map((l) => (l.kind === 'walk' ? (j.legs.length === 1 ? tr("Walk all the way") : tr("Walk")) : rideTag(l)))
               .join(' › ')}
           </span>
         </button>
@@ -254,7 +254,7 @@ export function Planner() {
             followRoutes(kept);
           }}
         >
-          {isSaved ? 'Journey saved' : 'Save this journey for later'}
+          {isSaved ? tr("Journey saved") : tr("Save this journey for later")}
         </button>
       )}
       {isSaved && current && (
@@ -264,18 +264,18 @@ export function Planner() {
           onClick={() => remember(toggleCommute(saved, journeyName(current)))}
         >
           {saved.some((j) => journeyName(j) === journeyName(current) && j.commute)
-            ? 'Saved as a commute ✓'
-            : 'I do this regularly: make it a commute'}
+            ? tr("Saved as a commute ✓")
+            : tr("I do this regularly: make it a commute")}
         </button>
       )}
       {isSaved && (
-        <p class="secondary">Its routes are in My routes on Alerts, and it is listed under Trips as planned.</p>
+        <p class="secondary">{tr("Its routes are in My routes on Alerts, and it is listed under Trips as planned.")}</p>
       )}
       {journey && (
         <section class="important" aria-live="polite">
-          {alerts === 'failed' && <p class="note">Alerts could not be checked. Look at TransLink before you go.</p>}
+          {alerts === 'failed' && <p class="note">{tr("Alerts could not be checked. Look at TransLink before you go.")}</p>}
           {Array.isArray(alerts) && !warnings(journey).length && (
-            <p class="secondary">No closures or major changes for this trip.</p>
+            <p class="secondary">{tr("No closures or major changes for this trip.")}</p>
           )}
           <Warnings alerts={warnings(journey)} />
         </section>
@@ -289,7 +289,7 @@ export function Planner() {
         />
       )}
       <p class="secondary">
-        Your places stay on this phone. Walking times are estimates from straight line distance, so check the way on foot.
+        {tr("Your places stay on this phone. Walking times are estimates from straight line distance, so check the way on foot.")}
       </p>
     </>
   );

@@ -1,9 +1,11 @@
+import { tr } from './i18n';
 import { useEffect, useState } from 'preact/hooks';
 import { lazy } from './lazy';
 import { Safe } from './Safe';
 import { Chooser } from './map/Chooser';
 import { Alerts } from './alerts/Alerts';
 import { Fireworks } from './fireworks/Fireworks';
+import { Settings } from './settings/Settings';
 import { Guess } from './guess/Guess';
 import { guessOnOpen } from './guess/session';
 import { AutoNotice } from './trips/AutoNotice';
@@ -66,7 +68,7 @@ function UpdateNotice() {
   if (!ready) return null;
   return (
     <button type="button" class="update" onClick={() => location.reload()}>
-      A new version is ready. Tap to reload.
+      {tr("A new version is ready. Tap to reload.")}
     </button>
   );
 }
@@ -76,16 +78,16 @@ function InstallGuide() {
   if (!open) return null;
   return (
     <section class="panel install" aria-labelledby="install-title">
-      <h2 id="install-title">Add Boarded to your Home Screen</h2>
+      <h2 id="install-title">{tr("Add Boarded to your Home Screen")}</h2>
       <ol>
-        <li>Open this page in Safari.</li>
+        <li>{tr("Open this page in Safari.")}</li>
         <li>
-          Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.
+          {tr("Tap ")} <strong>{tr("Share")}</strong>{tr(", then ")} <strong>{tr("Add to Home Screen")}</strong>.
         </li>
-        <li>Open Boarded from its new icon before saving any trips.</li>
+        <li>{tr("Open Boarded from its new icon before saving any trips.")}</li>
       </ol>
       <button type="button" onClick={() => setOpen(false)}>
-        Not now
+        {tr("Not now")}
       </button>
     </section>
   );
@@ -101,14 +103,12 @@ const LIVE_MAPS = { '/map/trains': TrainMap, '/map/buses': BusMap, '/map/ferries
 function About() {
   return (
     <section class="panel">
-      <p>Boarded is a free, open source public transport app for South East Queensland.</p>
+      <p>{tr("Boarded is a free, open source public transport app for South East Queensland.")}</p>
       <p>
-        Timetable and live data: TransLink, Department of Transport and Main Roads, Queensland,
-        licensed CC BY.
+        {tr("Timetable and live data: TransLink, Department of Transport and Main Roads, Queensland, licensed CC BY.")}
       </p>
       <p class="secondary">
-        Boarded is an independent project. It is not affiliated with or endorsed by TransLink,
-        Queensland Rail or the Queensland Government.
+        {tr("Boarded is an independent project. It is not affiliated with or endorsed by TransLink, Queensland Rail or the Queensland Government.")}
       </p>
     </section>
   );
@@ -125,24 +125,26 @@ export function App() {
   const long = isLongDistance(path) ? path.split('/')[3] ?? '' : null;
   const title =
     long !== null
-      ? (SERVICES.find((s) => s.id === long)?.name ?? 'Long distance trains')
+      ? (SERVICES.find((s) => s.id === long)?.name ?? tr("Long distance trains"))
       : path === '/map'
-      ? 'What do you want to see?'
+      ? tr("What do you want to see?")
+      : path === '/settings'
+        ? tr('Settings')
       : path === '/fireworks'
-        ? 'New Year’s Eve fireworks'
+        ? tr("New Year’s Eve fireworks")
       : path === '/trips'
-        ? 'My trips'
+        ? tr("My trips")
         : path === '/guess'
-        ? 'Guess my ride'
+        ? tr("Guess my ride")
         : path.startsWith('/stop/')
-        ? 'Departures'
+        ? tr("Departures")
         : path === '/trips/onboard'
-          ? 'On board'
+          ? tr("On board")
           : path === '/trips/add'
-            ? 'Add a trip'
+            ? tr("Add a trip")
             : path === '/search'
-          ? 'Plan a trip'
-          : (TABS.find((t) => t.path === path)?.label ?? 'About');
+          ? tr("Plan a trip")
+          : (TABS.find((t) => t.path === path)?.label ?? tr("About"));
 
   if (path === '/trips/ride') {
     return (
@@ -157,10 +159,10 @@ export function App() {
     const Live = LIVE_MAPS[path as keyof typeof LIVE_MAPS];
     return (
       <>
-        <Live key={path} fallback={<p class="offline">Loading the map…</p>} />
+        <Live key={path} fallback={<p class="offline">{tr("Loading the map…")}</p>} />
         {!online && (
           <p class="offline floating" role="status">
-            <strong>No connection.</strong> Live positions are unavailable.
+            <strong>{tr("No connection.")}</strong> {tr(" Live positions are unavailable.")}
           </p>
         )}
         <Tabs current={tabPath} />
@@ -173,19 +175,24 @@ export function App() {
   return (
     <>
       <header class="bar">
-        {(inner || long !== null || tripsInner || path === '/guess' || path === '/fireworks' || path.startsWith('/stop/')) && (
+        {(inner || long !== null || tripsInner || path === '/guess' || path === '/fireworks' || path === '/settings' || path.startsWith('/stop/')) && (
           <button type="button" class="back" onClick={goBack}>
-            <span aria-hidden="true">‹</span> Back
+            <span aria-hidden="true">‹</span> {tr(" Back")}
           </button>
         )}
         <h1>{title}</h1>
+        {path === '/' && (
+          <a class="chip settings-link" href="#/settings">
+            ⚙ {tr('Settings')}
+          </a>
+        )}
       </header>
 
       <main>
         <Safe key={path}>
         {!online && (
           <p class="offline" role="status">
-            <strong>No connection.</strong> Saved and timetable information may still show.
+            <strong>{tr("No connection.")}</strong> {tr(" Saved and timetable information may still show.")}
           </p>
         )}
         {path === '/about' ? (
@@ -206,6 +213,8 @@ export function App() {
           <Planner />
         ) : path === '/guess' ? (
           <Guess />
+        ) : path === '/settings' ? (
+          <Settings />
         ) : path === '/fireworks' ? (
           <Fireworks />
         ) : path.startsWith('/stop/') ? (
@@ -215,13 +224,13 @@ export function App() {
             <InstallGuide />
             {Date.now() < Date.parse('2027-01-01T03:00:00+10:00') && (
               <a class="ride-prompt" href="#/fireworks">
-                <strong>New Year’s Eve fireworks</strong>
-                <span>Times and how to get there ›</span>
+                <strong>{tr("New Year’s Eve fireworks")}</strong>
+                <span>{tr("Times and how to get there ›")}</span>
               </a>
             )}
             <Nearby />
             <a class="row" href="#/about">
-              About and data credits <span aria-hidden="true">›</span>
+              {tr("About and data credits ")} <span aria-hidden="true">›</span>
             </a>
           </>
         )}
@@ -237,7 +246,7 @@ export function App() {
 
 function Tabs({ current }: { current: Path }) {
   return (
-    <nav class="tabs" aria-label="Main">
+    <nav class="tabs" aria-label={tr("Main")}>
       {TABS.map((tab) => (
         <a href={`#${tab.path}`} aria-current={tab.path === current ? 'page' : undefined}>
           {tab.label}

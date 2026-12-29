@@ -1,3 +1,4 @@
+import { tr } from '../i18n/index.ts';
 export const FADE_AFTER = 120;
 export const HIDE_AFTER = 600;
 
@@ -17,8 +18,8 @@ export function between(from: Point, to: Point, progress: number): Point {
 }
 
 export function delayText(delay: number | null): string {
-  if (delay === null) return 'No delay information';
+  if (delay === null) return tr("No delay information");
   const minutes = Math.round(Math.abs(delay) / 60);
-  if (minutes < 1) return 'On time';
-  return `${minutes} min ${delay > 0 ? 'late' : 'early'}`;
+  if (minutes < 1) return tr("On time");
+  return tr(delay > 0 ? '{0} min late' : '{0} min early', minutes);
 }

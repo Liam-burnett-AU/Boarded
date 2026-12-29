@@ -2,6 +2,7 @@
  * Works out which vehicle the phone is travelling on. Runs on the phone only,
  * and has no browser code so recordings can be replayed.
  */
+import { tr } from '../i18n/index.ts';
 export interface Sample {
   /** seconds since 1970 */
   t: number;
@@ -206,9 +207,9 @@ export function rank(candidates: Candidate[], samples: Sample[], now: number): {
 /** A plain sentence on why this one came first. */
 export function reason(s: Scored): string {
   const parts = [
-    s.apart < 150 ? 'it has been right where you were' : `it was about ${s.apart} m from you`,
-    s.signals.path > 0.8 ? 'you stayed on its route' : null,
-    s.signals.direction > 0.8 ? 'you are heading the same way' : null,
+    s.apart < 150 ? tr("it has been right where you were") : tr("it was about {0} m from you", s.apart),
+    s.signals.path > 0.8 ? tr("you stayed on its route") : null,
+    s.signals.direction > 0.8 ? tr("you are heading the same way") : null,
   ].filter(Boolean);
   return `${parts.join(', ')}.`.replace(/^./, (c) => c.toUpperCase());
 }

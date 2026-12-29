@@ -1,4 +1,5 @@
 /** Choose a spot, such as home, by moving the map under a marker. */
+import { tr } from '../i18n';
 import type { Map as MapLibre } from 'maplibre-gl';
 import { useEffect, useRef } from 'preact/hooks';
 import { createMap } from '../map/base';
@@ -34,7 +35,7 @@ export default function PickMap({ start, onPick }: Props) {
   return (
     <>
       <div class="pick">
-        <div ref={container} class="long-map" role="application" aria-label="Move the map to your spot" />
+        <div ref={container} class="long-map" role="application" aria-label={tr("Move the map to your spot")} />
         <span class="crosshair" aria-hidden="true">+</span>
       </div>
       <button
@@ -45,7 +46,7 @@ export default function PickMap({ start, onPick }: Props) {
           if (c) onPick({ lat: c.lat, lon: c.lng });
         }}
       >
-        Use this spot
+        {tr("Use this spot")}
       </button>
     </>
   );

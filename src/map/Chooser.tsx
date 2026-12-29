@@ -1,12 +1,13 @@
+import { tr } from '../i18n';
 import { useCounts } from './useLive';
 
 const CHOICES = [
-  { name: 'All', detail: 'Everything, grouped until you zoom in' },
-  { name: 'Trains', detail: 'Every train on every line', href: '#/map/trains', mode: 'train' },
-  { name: 'Buses', detail: 'Pick a route, or see what is near you', href: '#/map/buses', mode: 'bus' },
-  { name: 'Ferries', detail: 'CityCats and island ferries', href: '#/map/ferries', mode: 'ferry' },
-  { name: 'Trams', detail: 'Gold Coast light rail', href: '#/map/trams', mode: 'tram' },
-  { name: 'Long distance', detail: 'Tilt Train, Spirit of Queensland and more', href: '#/map/long-distance' },
+  { name: tr("All"), detail: tr("Everything, grouped until you zoom in") },
+  { name: tr("Trains"), detail: tr("Every train on every line"), href: '#/map/trains', mode: 'train' },
+  { name: tr("Buses"), detail: tr("Pick a route, or see what is near you"), href: '#/map/buses', mode: 'bus' },
+  { name: tr("Ferries"), detail: tr("CityCats and island ferries"), href: '#/map/ferries', mode: 'ferry' },
+  { name: tr("Trams"), detail: tr("Gold Coast light rail"), href: '#/map/trams', mode: 'tram' },
+  { name: tr("Long distance"), detail: tr("Tilt Train, Spirit of Queensland and more"), href: '#/map/long-distance' },
 ];
 
 const LAST = 'boarded:map-choice';
@@ -23,7 +24,7 @@ export function Chooser() {
               <strong>{name}</strong>
               <span class="secondary">{detail}</span>
             </span>
-            <span class="secondary">{!href ? 'Coming soon' : !mode ? 'Timetable' : data ? `${data[mode as 'train' | 'bus' | 'ferry' | 'tram'] ?? 0} live` : ''}</span>
+            <span class="secondary">{!href ? tr("Coming soon") : !mode ? tr("Timetable") : data ? tr('{0} live', data[mode as 'train' | 'bus' | 'ferry' | 'tram'] ?? 0) : ''}</span>
           </>
         );
         return href ? (

@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { LngLatBounds, type Map as MapLibre } from 'maplibre-gl';
 import { createMap, near } from './base';
 import { vehicleLayer, type Look } from './vehicles';
@@ -64,7 +65,7 @@ export default function TrainMap() {
         .catch((error: unknown) => console.warn('Train lines are unavailable', error));
     });
 
-    const nameOf = (id: string) => railRef.current?.stations.find((s) => s[4] === id)?.[0] ?? 'Station';
+    const nameOf = (id: string) => railRef.current?.stations.find((s) => s[4] === id)?.[0] ?? tr("Station");
 
     // 44px touch target around the finger; trains win over stations
     map.on('click', ({ point }) => {
@@ -154,20 +155,20 @@ export default function TrainMap() {
 
   return (
     <div class="map-screen">
-      <div ref={container} class="map" role="application" aria-label="Map of live trains" />
+      <div ref={container} class="map" role="application" aria-label={tr("Map of live trains")} />
       <div class="chips">
-        <a class="chip" href="#/map" aria-label="Back to map choices">‹</a>
-        <span class="chip on" aria-current="true">Trains</span>
+        <a class="chip" href="#/map" aria-label={tr("Back to map choices")}>‹</a>
+        <span class="chip on" aria-current="true">{tr("Trains")}</span>
         <button type="button" class="chip" aria-expanded={showKey} onClick={() => setShowKey(!showKey)}>
-          Key
+          {tr("Key")}
         </button>
-        {shown !== undefined && <span class="count">{shown} live</span>}
+        {shown !== undefined && <span class="count">{tr("{0} live", shown)}</span>}
       </div>
       {showKey && (
         <ul class="key">
           <li>
             <span class="swatch closed" aria-hidden="true" />
-            Closed right now
+            {tr("Closed right now")}
           </li>
           {KEY.map(([colour, lines]) => (
             <li key={colour}>
@@ -182,19 +183,19 @@ export default function TrainMap() {
           <div class="sheet-tools">
             {trip && vehicle && (
               <button type="button" onClick={() => setTrip(null)}>
-                ‹ Back
+                {tr("‹ Back")}
               </button>
             )}
             <button type="button" class="close" onClick={close}>
-              Close
+              {tr("Close")}
             </button>
           </div>
         )}
-        {failed && <p class="note">This device cannot draw the map.</p>}
+        {failed && <p class="note">{tr("This device cannot draw the map.")}</p>}
         {problem && (
           <p class="note">
             {problem}
-            {data && ' Positions shown may be old.'}
+            {data && tr(" Positions shown may be old.")}
           </p>
         )}
         {station ? (
@@ -216,12 +217,12 @@ export default function TrainMap() {
           <>
             <div class="sheet-head">
               <div>
-                <h2>Train {vehicle.label}</h2>
+                <h2>{tr("Train {0}", vehicle.label)}</h2>
                 <p class="secondary">
                   <span class="swatch" style={{ background: colourOf(vehicle) }} aria-hidden="true" />
                   {lineName(vehicle.routeId, vehicle.beforeCity)}
                   {continuesTo(vehicle.routeId, Boolean(vehicle.beforeCity)) &&
-                    `, continues to ${continuesTo(vehicle.routeId, true)}`}
+                    tr(", continues to {0}", continuesTo(vehicle.routeId, true))}
                 </p>
               </div>
               {next?.time && (
@@ -231,21 +232,21 @@ export default function TrainMap() {
               )}
             </div>
             <p>
-              {next ? `Next: ${next.name}${next.platform && `, platform ${next.platform}`}` : 'Next stop unknown'}
+              {next ? tr("Next: {0}{1}", next.name, next.platform && `, platform ${next.platform}`) : tr("Next stop unknown")}
             </p>
             <p class={next?.delay && next.delay >= 60 ? 'note' : 'secondary'}>
               {delayText(next?.delay ?? null)}
-              {age > 120 && `. Location is ${Math.round(age / 60)} min old`}
+              {age > 120 && tr(". Location is {0} min old", Math.round(age / 60))}
             </p>
             <BoardButton tripId={vehicle.tripId} routeId={vehicle.routeId} vehicle={vehicle} />
             <button type="button" class="wide quiet" onClick={() => setTrip(vehicle)}>
-              See every stop
+              {tr("See every stop")}
             </button>
           </>
         ) : (
           !problem && (
             <p class="secondary">
-              {data ? 'Tap a train or a station.' : 'Loading live trains…'}
+              {data ? tr("Tap a train or a station.") : tr("Loading live trains…")}
             </p>
           )
         )}

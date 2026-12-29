@@ -1,4 +1,5 @@
 /** The trip under way. The saved times work without a connection. */
+import { tr } from '../i18n';
 import { useEffect, useState } from 'preact/hooks';
 import { lazy } from '../lazy';
 import { delayText } from '../live/motion';
@@ -34,12 +35,12 @@ export function OnBoard() {
     };
   }, []);
 
-  if (trip === undefined) return <p class="secondary">Loading…</p>;
+  if (trip === undefined) return <p class="secondary">{tr("Loading…")}</p>;
   const calls = trip?.calls ?? [];
   if (!trip || !calls.length) {
     return (
       <p class="panel">
-        No trip is under way. Tap a train, bus, ferry or tram on the map, then I’m on this.
+        {tr("No trip is under way. Tap a train, bus, ferry or tram on the map, then I’m on this.")}
       </p>
     );
   }
@@ -69,46 +70,45 @@ export function OnBoard() {
   return (
     <>
       <h2>
-        {MODE_NAMES[trip.mode]} {trip.vehicleLabel}
+        {tr(MODE_NAMES[trip.mode])} {trip.vehicleLabel}
       </h2>
-      <p class="secondary">{trip.routeName} · Recording trip</p>
+      <p class="secondary">{tr("{0} · Recording trip", trip.routeName)}</p>
       <section class="panel big">
-        <span class="secondary">Your stop</span>
+        <span class="secondary">{tr("Your stop")}</span>
         <strong class="stop-name">{stop.stopName}</strong>
-        <strong class="count">{left} min</strong>
+        <strong class="count">{tr("{0} min", left)}</strong>
         <span>
-          Arrives {clock(localIso(arrives, ZONE))}
-          {stop.platform && ` · Platform ${stop.platform}`}
+          {tr("Arrives {0}{1}", clock(localIso(arrives, ZONE)), stop.platform && tr(" · Platform {0}", stop.platform))}
         </span>
         <span class={late >= 60 ? 'note' : 'secondary'}>
-          {vehicle?.next?.delay != null || trip.delaySeconds ? delayText(late) : 'Timetable time'}
+          {vehicle?.next?.delay != null || trip.delaySeconds ? delayText(late) : tr("Timetable time")}
         </span>
       </section>
       <a class="wide ride-button" href="#/trips/ride">
-        Ride view: big next stop and map
+        {tr("Ride view: big next stop and map")}
       </a>
       <p class="secondary">
         {trip.stayOn
-          ? 'Tap the button below when you get off.'
-          : 'The trip saves itself when you arrive, next time the app is open.'}
+          ? tr("Tap the button below when you get off.")
+          : tr("The trip saves itself when you arrive, next time the app is open.")}
       </p>
-      <TripMap trip={trip} off={stop.stopId} vehicle={vehicle} fallback={<p class="secondary">Loading the map…</p>} />
+      <TripMap trip={trip} off={stop.stopId} vehicle={vehicle} fallback={<p class="secondary">{tr("Loading the map…")}</p>} />
       <ol class="stops">
         {coming.map((c, i) => (
           <li>
             <span>
               <strong>{c.stopName}</strong>
-              <span class="secondary">{c === stop ? 'You get off here' : i === 0 ? 'Next stop' : ''}</span>
+              <span class="secondary">{c === stop ? tr("You get off here") : i === 0 ? tr("Next stop") : ''}</span>
             </span>
             <strong class="when">{clock(localIso(Date.parse(c.time) + late * 1000, ZONE))}</strong>
           </li>
         ))}
       </ol>
       <p class="secondary">
-        Got on at {trip.board.stopName} at {clock(trip.board.time)}
+        {tr("Got on at {0} at {1}", trip.board.stopName, clock(trip.board.time))}
       </p>
       <label class="picker">
-        Getting off at
+        {tr("Getting off at")}
         <select value={off} onChange={(e) => getOff(+e.currentTarget.value)}>
           {calls.map((c, i) => (
             <option value={i}>{c.stopName}</option>
@@ -118,37 +118,37 @@ export function OnBoard() {
       {canNotify() && (
         <>
           <button type="button" disabled={told} onClick={() => askToNotify().then(setTold)}>
-            {told ? 'Notifications on ✓' : 'Notify me before my stop'}
+            {told ? tr("Notifications on ✓") : tr("Notify me before my stop")}
           </button>
-          <p class="secondary">Works while Boarded is open, so keep the screen on.</p>
+          <p class="secondary">{tr("Works while Boarded is open, so keep the screen on.")}</p>
         </>
       )}
       {wake.supported && (
         <>
           <button type="button" aria-pressed={wake.wanted} onClick={() => wake.setWanted(!wake.wanted)}>
-            {wake.wanted ? 'Screen staying on ✓' : 'Keep the screen on'}
+            {wake.wanted ? tr("Screen staying on ✓") : tr("Keep the screen on")}
           </button>
           <p class="secondary">
-            {wake.refused ? 'Your phone would not allow it just now.' : 'Keeping the screen on uses more battery.'}
+            {wake.refused ? tr("Your phone would not allow it just now.") : tr("Keeping the screen on uses more battery.")}
           </p>
         </>
       )}
       {finishing ? (
         <div class="panel picker">
           <label>
-            Time you got off (blank means now)
+            {tr("Time you got off (blank means now)")}
             <input type="time" value={time} onInput={(e) => setTime(e.currentTarget.value)} />
           </label>
           <button type="button" class="wide" onClick={finish}>
-            Save trip
+            {tr("Save trip")}
           </button>
           <button type="button" onClick={discard}>
-            Don’t save this trip
+            {tr("Don’t save this trip")}
           </button>
         </div>
       ) : (
         <button type="button" class="wide" onClick={() => setFinishing(true)}>
-          I got off, save trip
+          {tr("I got off, save trip")}
         </button>
       )}
     </>

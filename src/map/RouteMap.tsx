@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { LngLatBounds, Marker, type GeoJSONSource, type Map as MapLibre } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { HIDE_AFTER } from '../live/motion';
@@ -25,9 +26,9 @@ const STOPS_ZOOM = 14;
  * trams are few, so every one is shown with its routes and stops.
  */
 const MODES = {
-  bus: { type: 3, noun: 'Bus', plural: 'buses', stop: 'stop', colour: '#3f7fe0', nearby: true },
-  ferry: { type: 4, noun: 'Ferry', plural: 'ferries', stop: 'terminal', colour: '#1f9d8f', nearby: false },
-  tram: { type: 0, noun: 'Tram', plural: 'trams', stop: 'stop', colour: '#e8a317', nearby: false },
+  bus: { type: 3, noun: tr("Bus"), plural: 'buses', stop: 'stop', colour: '#3f7fe0', nearby: true },
+  ferry: { type: 4, noun: tr("Ferry"), plural: 'ferries', stop: 'terminal', colour: '#1f9d8f', nearby: false },
+  tram: { type: 0, noun: tr("Tram"), plural: 'trams', stop: 'stop', colour: '#e8a317', nearby: false },
 };
 
 /** where each map opens when it does not start around the user */
@@ -237,13 +238,13 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
         const here: [number, number] = [coords.longitude, coords.latitude];
         const dot = document.createElement('div');
         dot.className = 'me';
-        dot.setAttribute('aria-label', 'You are here');
+        dot.setAttribute('aria-label', tr("You are here"));
         me = new Marker({ element: dot }).setLngLat(here).addTo(map);
         if (kind.nearby) map.jumpTo({ center: here, zoom: 14.5 });
       },
       () => {
         if (gone || !kind.nearby) return;
-        setLocationNote('Location is off, so this shows central Brisbane.');
+        setLocationNote(tr("Location is off, so this shows central Brisbane."));
         map.jumpTo({ center: [153.023, -27.47], zoom: 14 });
       },
       { timeout: 8000, maximumAge: 60_000 },
@@ -334,7 +335,7 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
         type: 'FeatureCollection',
         features: found.map(([id, name, lon, lat]) => ({
           type: 'Feature',
-          properties: { id, name: shut.places.has(id) ? `✕ ${name} closed` : name, chosen: id === anyStop?.id, closed: shut.places.has(id) },
+          properties: { id, name: shut.places.has(id) ? tr('✕ {0} closed', name) : name, chosen: id === anyStop?.id, closed: shut.places.has(id) },
           geometry: { type: 'Point', coordinates: [lon, lat] },
         })),
       });
@@ -360,7 +361,7 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
                 type: 'Feature' as const,
                 properties: {
                   id,
-                  name: shut.places.has(id) ? `✕ ${name} closed` : name,
+                  name: shut.places.has(id) ? tr('✕ {0} closed', name) : name,
                   chosen: id === stopId,
                   closed: shut.places.has(id),
                   end: i === 0 || i === shownWay.stops.length - 1,
@@ -415,28 +416,28 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
 
   return (
     <div class="map-screen">
-      <div ref={container} class="map" role="application" aria-label={`Map of live ${kind.plural}`} />
+      <div ref={container} class="map" role="application" aria-label={tr("Map of live {0}", kind.plural)} />
       <div class="chips">
-        <a class="chip" href="#/map" aria-label="Back to map choices">
+        <a class="chip" href="#/map" aria-label={tr("Back to map choices")}>
           ‹
         </a>
-        <span class="chip on showing">{wanted ? `Showing ${number ?? ''} only` : kind.nearby ? 'Buses near you' : `All ${kind.plural}`}</span>
+        <span class="chip on showing">{wanted ? tr("Showing {0} only", number ?? '') : kind.nearby ? tr("Buses near you") : tr("All {0}", kind.plural)}</span>
         <button type="button" class="chip change" onClick={() => setPicking(!picking)}>
-          {wanted ? 'Change' : 'Pick a route'}
+          {wanted ? tr("Change") : tr("Pick a route")}
         </button>
       </div>
       <div class={`sheet${tall ? ' tall' : ''}`} aria-live={tall ? 'off' : 'polite'}>
-        {failed && <p class="note">This device cannot draw the map.</p>}
+        {failed && <p class="note">{tr("This device cannot draw the map.")}</p>}
         {problem && (
           <p class="note">
             {problem}
-            {data && ' Positions shown may be old.'}
+            {data && tr(" Positions shown may be old.")}
           </p>
         )}
         {picking ? (
           <>
             <label class="secondary" for="route-search">
-              Route number or place
+              {tr("Route number or place")}
             </label>
             <input
               id="route-search"
@@ -447,10 +448,10 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
             />
             {wanted && (
               <button type="button" class="wide" onClick={() => pickRoute(null)}>
-                {kind.nearby ? 'Show buses near me instead' : `Show all ${kind.plural}`}
+                {kind.nearby ? tr("Show buses near me instead") : tr("Show all {0}", kind.plural)}
               </button>
             )}
-            {!routes.length && <p class="secondary">Loading routes…</p>}
+            {!routes.length && <p class="secondary">{tr("Loading routes…")}</p>}
             <ul class="departures">
               {matches.slice(0, 60).map(([id, short, long]) => (
                 <li key={id}>
@@ -467,7 +468,7 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
           <>
             <div class="sheet-tools">
               <button type="button" onClick={() => setShowStops(false)}>
-                ‹ Back
+                {tr("‹ Back")}
               </button>
             </div>
             <TripPanel
@@ -476,36 +477,36 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
               vehicle={vehicle}
               timeZone={timeZone}
               updated={data?.generatedAt ?? 0}
-              other={{ mode, number: number ?? '', title: kind.nearby ? `Bus ${number ?? ''}` : `${kind.noun} ${vehicle.label}`, subtitle: trip ? `Towards ${trip[4]}` : '', names }}
+              other={{ mode, number: number ?? '', title: kind.nearby ? tr("Bus {0}", number ?? '') : `${kind.noun} ${vehicle.label}`, subtitle: trip ? tr("Towards {0}", trip[4]) : '', names }}
             />
           </>
         ) : vehicle ? (
           <>
-            <h2>{kind.nearby ? `Bus ${number ?? ''}` : title(mode, vehicle.label)}</h2>
+            <h2>{kind.nearby ? tr("Bus {0}", number ?? '') : title(mode, vehicle.label)}</h2>
             <p class="secondary">
               {[
-                !kind.nearby && `Route ${number ?? ''}`,
-                trip && `Towards ${trip[4]}`,
-                kind.nearby && !estimated && `Vehicle ${vehicle.label}`,
+                !kind.nearby && tr("Route {0}", number ?? ''),
+                trip && tr("Towards {0}", trip[4]),
+                kind.nearby && !estimated && tr("Vehicle {0}", vehicle.label),
               ]
                 .filter(Boolean)
                 .join(' · ')}
             </p>
-            <p>{nextName ? `Next: ${nextName}` : 'Next stop unknown'}</p>
+            <p>{nextName ? tr("Next: {0}", nextName) : tr("Next stop unknown")}</p>
             {estimated ? (
               <p class="note">
-                Estimated from the timetable. TransLink gives no live position for replacement buses.
+                {tr("Estimated from the timetable. TransLink gives no live position for replacement buses.")}
               </p>
             ) : (
-              age > 120 && <p class="note">Location is {Math.round(age / 60)} min old</p>
+              age > 120 && <p class="note">{tr("Location is {0} min old", Math.round(age / 60))}</p>
             )}
             <BoardButton tripId={vehicle.tripId} routeId={vehicle.routeId} vehicle={vehicle} />
             <button type="button" class="wide quiet" disabled={!own} onClick={() => setShowStops(true)}>
-              See every stop
+              {tr("See every stop")}
             </button>
             {!wanted && (
               <button type="button" class="wide quiet" onClick={() => pickRoute(vehicle.routeId)}>
-                Show route {number}
+                {tr("Show route {0}", number)}
               </button>
             )}
           </>
@@ -513,12 +514,12 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
           <>
             <div class="sheet-tools">
               <button type="button" class="close" onClick={() => setStopId(null)}>
-                Close
+                {tr("Close")}
               </button>
             </div>
             <StopPanel
               stopId={stopId}
-              name={chosen.map.stops[stopId]?.[0] ?? 'Stop'}
+              name={chosen.map.stops[stopId]?.[0] ?? tr("Stop")}
               routeId={chosen.id}
               numbers={numbers.current}
               timeZone={timeZone}
@@ -528,7 +529,7 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
           <>
             <div class="sheet-tools">
               <button type="button" class="close" onClick={() => setAnyStop(null)}>
-                Close
+                {tr("Close")}
               </button>
             </div>
             <StopPanel
@@ -543,10 +544,10 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
           <>
             <div class="sheet-head">
               <h2>
-                {number} towards {shownWay?.headsign ?? '…'}
+                {tr("{0} towards {1}", number, shownWay?.headsign ?? '…')}
               </h2>
               <span class="secondary">
-                {data ? (estimates.length ? `${estimates.length} estimated` : `${onMap.length} live`) : ''}
+                {data ? (estimates.length ? tr('{0} estimated', estimates.length) : tr('{0} live', onMap.length)) : ''}
               </span>
             </div>
             {chosen && chosen.map.directions.length > 1 && (
@@ -564,18 +565,18 @@ export default function RouteMap({ mode }: { mode: keyof typeof MODES }) {
               </div>
             )}
             <p class="secondary">
-              Tap a {mode} or a {kind.stop}.
+              {tr("Tap a {0} or a {1}.", mode, kind.stop)}
             </p>
           </>
         ) : (
           <p class="secondary">
             {!data
-              ? `Loading live ${kind.plural}…`
+              ? tr("Loading live {0}…", kind.plural)
               : !kind.nearby
-                ? `${onMap.length} live. Tap a ${mode} or a ${kind.stop}.`
+                ? tr("{0} live. Tap a {1} or a {2}.", onMap.length, mode, kind.stop)
                 : zoomedIn
-                  ? `Tap a bus or a stop. Zoom in for more stops. ${locationNote}`
-                  : 'Zoom in to see buses, or pick a route.'}
+                  ? tr("Tap a bus or a stop. Zoom in for more stops. {0}", locationNote)
+                  : tr("Zoom in to see buses, or pick a route.")}
           </p>
         )}
       </div>

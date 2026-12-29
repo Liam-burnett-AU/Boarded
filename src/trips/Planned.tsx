@@ -1,4 +1,5 @@
 /** Saved journeys on the Trips page. They are plans, so they count only once taken. */
+import { tr } from '../i18n';
 import { useState } from 'preact/hooks';
 import {
   afterTaken, journeyName, RUN, savedJourneys, storeJourneys, toggleCommute, type SavedJourney,
@@ -64,14 +65,13 @@ export function Planned({ onTaken }: { onTaken(): void }) {
         <strong>{name}</strong>
         {legs.length > 0 && (
           <span class="secondary">
-            {formatClock(legs[0]!.start)} to {formatClock(legs[legs.length - 1]!.end)} ·{' '}
-            {legs.map((l) => l.name).join(' › ')}
+            {tr("{0} to {1} · {2}", formatClock(legs[0]!.start), formatClock(legs[legs.length - 1]!.end), legs.map((l) => l.name).join(' › '))}
           </span>
         )}
         <Warnings alerts={savedWarnings(alerts, j)} />
         <div class="choices">
           <a class="chip" href="#/search" onClick={() => sessionStorage.setItem(RUN, name)}>
-            Plan again
+            {tr("Plan again")}
           </a>
           {legs.length > 0 && (
             <button
@@ -90,14 +90,14 @@ export function Planned({ onTaken }: { onTaken(): void }) {
                 );
               }}
             >
-              {added ? 'Added today' : 'I took this'}
+              {added ? tr("Added today") : tr("I took this")}
             </button>
           )}
           <button type="button" aria-pressed={Boolean(j.commute)} onClick={() => change(toggleCommute(list, name))}>
-            {j.commute ? 'Commute ✓' : 'Make commute'}
+            {j.commute ? tr("Commute ✓") : tr("Make commute")}
           </button>
           <button type="button" onClick={() => change(list.filter((other) => other !== j))}>
-            Remove
+            {tr("Remove")}
           </button>
         </div>
       </div>
@@ -110,13 +110,13 @@ export function Planned({ onTaken }: { onTaken(): void }) {
     <>
       {commutes.length > 0 && (
         <section class="saved">
-          <h2>Commutes</h2>
+          <h2>{tr("Commutes")}</h2>
           {commutes.map(card)}
         </section>
       )}
       {plans.length > 0 && (
         <section class="saved">
-          <h2>Planned journeys</h2>
+          <h2>{tr("Planned journeys")}</h2>
           {plans.map(card)}
         </section>
       )}

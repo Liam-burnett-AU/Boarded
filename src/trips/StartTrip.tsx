@@ -1,4 +1,5 @@
 /** "I'm on this": saves the trip the moment it starts, so closing the app keeps it. */
+import { tr } from '../i18n';
 import { useState } from 'preact/hooks';
 import { load } from '../map/data';
 import { currentDevice, shouldShowInstallGuide } from '../platform';
@@ -22,7 +23,7 @@ export interface Service {
 const ZONE = 'Australia/Brisbane';
 const INSTALL_SEEN = 'boarded:install-before-trips';
 
-export function StartTrip({ service, label = 'I’m on this' }: { service: Service; label?: string }) {
+export function StartTrip({ service, label = tr("I’m on this") }: { service: Service; label?: string }) {
   const [step, setStep] = useState<'closed' | 'install' | 'form' | 'busy'>('closed');
   const [on, setOn] = useState(service.from);
   const [off, setOff] = useState(service.calls.length - 1);
@@ -79,7 +80,7 @@ export function StartTrip({ service, label = 'I’m on this' }: { service: Servi
       location.hash = '#/trips/onboard';
     } catch (error) {
       console.warn(error);
-      setProblem('The trip could not be saved on this phone.');
+      setProblem(tr("The trip could not be saved on this phone."));
       setStep('form');
     }
   }
@@ -96,8 +97,7 @@ export function StartTrip({ service, label = 'I’m on this' }: { service: Servi
     return (
       <div class="panel install">
         <p>
-          <strong>Add Boarded to your Home Screen first.</strong> Tap Share, then Add to Home Screen.
-          Trips saved in Safari may not show in the installed app.
+          <strong>{tr("Add Boarded to your Home Screen first.")}</strong> {tr(" Tap Share, then Add to Home Screen. Trips saved in Safari may not show in the installed app.")}
         </p>
         <div class="choices">
           <button
@@ -107,10 +107,10 @@ export function StartTrip({ service, label = 'I’m on this' }: { service: Servi
               setStep('form');
             }}
           >
-            Save here anyway
+            {tr("Save here anyway")}
           </button>
           <button type="button" onClick={() => setStep('closed')}>
-            Not now
+            {tr("Not now")}
           </button>
         </div>
       </div>
@@ -124,7 +124,7 @@ export function StartTrip({ service, label = 'I’m on this' }: { service: Servi
   return (
     <div class="panel picker">
       <label>
-        Got on at
+        {tr("Got on at")}
         <select
           value={on}
           onChange={(e) => {
@@ -137,17 +137,17 @@ export function StartTrip({ service, label = 'I’m on this' }: { service: Servi
         </select>
       </label>
       <label>
-        Getting off at
+        {tr("Getting off at")}
         <select value={off} onChange={(e) => setOff(+e.currentTarget.value)}>
           {service.calls.map((c, i) => (i > on ? option(c, i) : null))}
         </select>
       </label>
       {problem && <p class="note">{problem}</p>}
       <button type="button" class="wide" disabled={step === 'busy'} onClick={save}>
-        Start trip
+        {tr("Start trip")}
       </button>
       <button type="button" onClick={() => setStep('closed')}>
-        Cancel
+        {tr("Cancel")}
       </button>
     </div>
   );

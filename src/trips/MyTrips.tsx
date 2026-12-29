@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { useEffect, useState } from 'preact/hooks';
 import { addDays, localNow } from '../timetable/time';
 import {
@@ -15,7 +16,7 @@ const REMIND_EVERY = 20;
 const clock = (iso: string) => iso.slice(11, 16);
 const duration = (seconds: number) => {
   const minutes = Math.round(seconds / 60);
-  return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+  return minutes < 60 ? tr('{0} min', minutes) : tr('{0} h {1} min', Math.floor(minutes / 60), minutes % 60);
 };
 
 export function MyTrips() {
@@ -30,7 +31,7 @@ export function MyTrips() {
       (list) => setTrips(newestFirst(list)),
       () => {
         setTrips([]);
-        setMessage('Saved trips cannot be read on this phone. Private browsing can cause this.');
+        setMessage(tr("Saved trips cannot be read on this phone. Private browsing can cause this."));
       },
     );
   useEffect(() => {
@@ -40,7 +41,7 @@ export function MyTrips() {
     return () => window.removeEventListener(AUTO_ENDED, refresh);
   }, []);
 
-  if (!trips) return <p class="secondary">Loading your trips…</p>;
+  if (!trips) return <p class="secondary">{tr("Loading your trips…")}</p>;
 
   const today = localNow(ZONE).date;
   const iso = (d: string) => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}`;
@@ -49,9 +50,9 @@ export function MyTrips() {
   const stats = monthStats(trips, iso(today).slice(0, 7));
   const dayName = (date: string) =>
     date === iso(today)
-      ? 'Today'
+      ? tr("Today")
       : date === iso(addDays(today, -1))
-        ? 'Yesterday'
+        ? tr("Yesterday")
         : new Intl.DateTimeFormat('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
             .format(new Date(`${date}T00:00:00Z`));
   const days = Map.groupBy ? [...Map.groupBy(done, (t) => t.board.time.slice(0, 10))] : [['', done] as const];
@@ -61,7 +62,7 @@ export function MyTrips() {
     const ok = await give(`boarded-backup-${today}.json`, toBackup(trips!, new Date().toISOString()), 'application/json');
     if (ok) {
       localStorage.setItem(BACKED_UP, String(done.length));
-      setMessage('Backup made. It is not encrypted and holds your travel history, so keep it somewhere private.');
+      setMessage(tr("Backup made. It is not encrypted and holds your travel history, so keep it somewhere private."));
     }
   }
 
@@ -76,14 +77,14 @@ export function MyTrips() {
       setFound({ ...backup, fresh: backup.trips.filter((t) => !have.has(t.id)).length });
     } catch (error) {
       setFound(undefined);
-      setMessage(error instanceof Error ? error.message : 'That file could not be read.');
+      setMessage(error instanceof Error ? error.message : tr("That file could not be read."));
     }
   }
 
   async function bringIn() {
     const added = await restore(tripStore, found!.trips);
     setFound(undefined);
-    setMessage(added === 1 ? '1 trip restored.' : `${added} trips restored.`);
+    setMessage(added === 1 ? tr("1 trip restored.") : tr("{0} trips restored.", added));
     await refresh();
   }
 
@@ -97,38 +98,38 @@ export function MyTrips() {
       {active && (
         <a class="row current" href="#/trips/onboard">
           <span>
-            <strong>Trip under way</strong>
-            <span class="secondary">From {active.board.stopName}</span>
+            <strong>{tr("Trip under way")}</strong>
+            <span class="secondary">{tr("From {0}", active.board.stopName)}</span>
           </span>
           <span aria-hidden="true">›</span>
         </a>
       )}
       <section class="panel totals">
         <div>
-          <span class="secondary">Trips this month</span>
+          <span class="secondary">{tr("Trips this month")}</span>
           <strong>{stats.trips}</strong>
         </div>
         <div>
-          <span class="secondary">Distance</span>
-          <strong>{Math.round(stats.metres / 1000)} km</strong>
+          <span class="secondary">{tr("Distance")}</span>
+          <strong>{tr("{0} km", Math.round(stats.metres / 1000))}</strong>
         </div>
         <div>
-          <span class="secondary">Time on board</span>
+          <span class="secondary">{tr("Time on board")}</span>
           <strong>{duration(stats.seconds)}</strong>
         </div>
         <div>
-          <span class="secondary">Most used</span>
+          <span class="secondary">{tr("Most used")}</span>
           <strong>{stats.mostUsed || '—'}</strong>
         </div>
       </section>
       <Planned onTaken={refresh} />
       <a class="row" href="#/guess">
-        What am I on? <span aria-hidden="true">›</span>
+        {tr("What am I on? ")} <span aria-hidden="true">›</span>
       </a>
       <a class="row" href="#/trips/add">
-        Add a trip yourself <span aria-hidden="true">›</span>
+        {tr("Add a trip yourself ")} <span aria-hidden="true">›</span>
       </a>
-      {!done.length && <p class="panel">No trips saved yet. Tap “I’m on this” on a train, bus, ferry or tram.</p>}
+      {!done.length && <p class="panel">{tr("No trips saved yet. Tap “I’m on this” on a train, bus, ferry or tram.")}</p>}
       {days.map(([date, list]) => (
         <section>
           {date && <h2>{dayName(date)}</h2>}
@@ -136,13 +137,13 @@ export function MyTrips() {
             {list.map((t) => (
               <li key={t.id}>
                 <button type="button" aria-expanded={open === t.id} onClick={() => setOpen(open === t.id ? undefined : t.id)}>
-                  <strong class="tag">{MODE_NAMES[t.mode]}</strong>
+                  <strong class="tag">{tr(MODE_NAMES[t.mode])}</strong>
                   <span>
                     <strong>
-                      {t.board.stopName} to {t.alight!.stopName}
+                      {tr("{0} to {1}", t.board.stopName, t.alight!.stopName)}
                     </strong>
                     <span class="secondary">
-                      {t.routeName}, on {clock(t.board.time)}, off {clock(t.alight!.time)}
+                      {tr("{0}, on {1}, off {2}", t.routeName, clock(t.board.time), clock(t.alight!.time))}
                     </span>
                   </span>
                   <span>{duration(tripSeconds(t))}</span>
@@ -150,11 +151,11 @@ export function MyTrips() {
                 {open === t.id && (
                   <div class="trip-more">
                     <span class="secondary">
-                      {t.vehicleLabel && `Number ${t.vehicleLabel}. `}
-                      {t.distanceMetres ? `About ${(t.distanceMetres / 1000).toFixed(1)} km.` : ''}
+                      {t.vehicleLabel && tr("Number {0}. ", t.vehicleLabel)}
+                      {t.distanceMetres ? tr("About {0} km.", (t.distanceMetres / 1000).toFixed(1)) : ''}
                     </span>
                     <button type="button" onClick={() => remove(t.id)}>
-                      Delete this trip
+                      {tr("Delete this trip")}
                     </button>
                   </div>
                 )}
@@ -163,14 +164,14 @@ export function MyTrips() {
           </ul>
         </section>
       ))}
-      <p class="secondary">Saved only on this phone. Back up before you change phones.</p>
-      {due && <p class="note">You have {REMIND_EVERY} or more trips that are not backed up.</p>}
+      <p class="secondary">{tr("Saved only on this phone. Back up before you change phones.")}</p>
+      {due && <p class="note">{tr("You have {0} or more trips that are not backed up.", REMIND_EVERY)}</p>}
       <div class="choices">
         <button type="button" onClick={backUp} disabled={!trips.length}>
-          Back up
+          {tr("Back up")}
         </button>
         <label class="file">
-          Restore
+          {tr("Restore")}
           <input type="file" accept=".json,application/json" onChange={(e) => choose(e.currentTarget)} />
         </label>
         <button
@@ -178,21 +179,19 @@ export function MyTrips() {
           onClick={() => give(`boarded-trips-${today}.csv`, toCsv(done), 'text/csv')}
           disabled={!done.length}
         >
-          Spreadsheet (CSV)
+          {tr("Spreadsheet (CSV)")}
         </button>
       </div>
       {found && (
         <div class="panel picker">
           <p>
-            {found.fresh} new {found.fresh === 1 ? 'trip' : 'trips'} to restore.{' '}
-            {found.trips.length - found.fresh > 0 && `${found.trips.length - found.fresh} already saved. `}
-            {found.damaged > 0 && `${found.damaged} could not be read.`}
+            {tr("{0} new {1} to restore. {2}{3}", found.fresh, found.fresh === 1 ? 'trip' : 'trips', found.trips.length - found.fresh > 0 && tr("{0} already saved. ", found.trips.length - found.fresh), found.damaged > 0 && tr("{0} could not be read.", found.damaged))}
           </p>
           <button type="button" class="wide" onClick={bringIn} disabled={!found.fresh}>
-            Restore
+            {tr("Restore")}
           </button>
           <button type="button" onClick={() => setFound(undefined)}>
-            Cancel
+            {tr("Cancel")}
           </button>
         </div>
       )}
@@ -200,17 +199,17 @@ export function MyTrips() {
       {trips.length > 0 &&
         (wiping ? (
           <div class="panel picker">
-            <p>Delete all {trips.length} trips from this phone? This cannot be undone.</p>
+            <p>{tr("Delete all {0} trips from this phone? This cannot be undone.", trips.length)}</p>
             <button type="button" onClick={() => tripStore.clear().then(() => (setWiping(false), refresh()))}>
-              Yes, delete everything
+              {tr("Yes, delete everything")}
             </button>
             <button type="button" class="wide" onClick={() => setWiping(false)}>
-              Keep my trips
+              {tr("Keep my trips")}
             </button>
           </div>
         ) : (
           <button type="button" onClick={() => setWiping(true)}>
-            Delete everything
+            {tr("Delete everything")}
           </button>
         ))}
     </>

@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { useEffect, useState } from 'preact/hooks';
 import { isNow, labelsOf, startsAt, tidy } from '../alerts/match';
 import type { Reach } from '../live/types';
@@ -45,18 +46,18 @@ export function HomeAlerts({ trips, stopIds }: { trips: Trip[]; stopIds: string[
       .format(seconds * 1000);
 
   return (
-    <section class="home-alerts" aria-label="Alerts for your stops and routes">
+    <section class="home-alerts" aria-label={tr("Alerts for your stops and routes")}>
       {list.slice(0, SHOWN).map((a) => (
         <a class="alert-line" href="#/alerts" key={a.id}>
           <span class="times-line">
             <span class="keys">
-              {a.stops.some((stop) => mine.has(stop)) && <span class="route-tag">Your stop</span>}
+              {a.stops.some((stop) => mine.has(stop)) && <span class="route-tag">{tr("Your stop")}</span>}
               {labelsOf(a).slice(0, 4).map((label) => (
                 <span class="route-tag">{label}</span>
               ))}
             </span>
             <span class={isNow(a, now) ? 'note' : 'secondary'}>
-              {isNow(a, now) ? 'Now' : `From ${day(startsAt(a, now))}`}
+              {isNow(a, now) ? tr("Now") : tr("From {0}", day(startsAt(a, now)))}
             </span>
           </span>
           <strong>⚠ {a.title}</strong>
@@ -64,7 +65,7 @@ export function HomeAlerts({ trips, stopIds }: { trips: Trip[]; stopIds: string[
       ))}
       {list.length > SHOWN && (
         <a class="row" href="#/alerts">
-          {list.length - SHOWN} more on Alerts <span aria-hidden="true">›</span>
+          {tr("{0} more on Alerts ", list.length - SHOWN)} <span aria-hidden="true">›</span>
         </a>
       )}
     </section>

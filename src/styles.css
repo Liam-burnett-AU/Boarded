@@ -1135,3 +1135,42 @@ input[type='datetime-local'] {
 .show-times {
   font-size: 1.35rem;
 }
+
+.settings-link {
+  margin-left: auto;
+}
+
+.setting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem;
+}
+
+.setting > button {
+  justify-self: start;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f5fb;
+  --panel: #ffffff;
+  --primary: #dde4f7;
+  --secondary: #3d5c93;
+  --text: #0b0c1e;
+  --text-2: #3b4a70;
+  --warn: #8a4b00;
+}
+
+:root[data-theme='light'] .shut {
+  color: #b00020;
+}
+
+/* iPhone draws the clock and battery in white, so they keep a dark strip */
+:root[data-theme='light'] body::before {
+  content: '';
+  position: fixed;
+  z-index: 10;
+  inset: 0 0 auto 0;
+  height: env(safe-area-inset-top, 0px);
+  background: #28265c;
+}

@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { useEffect, useState } from 'preact/hooks';
 import { BoardButton } from '../trips/BoardButton';
 import { delayText } from '../live/motion';
@@ -67,17 +68,17 @@ export function StopPanel({ stopId, name, routeId, numbers, served, timeZone }: 
     <>
       <h2>{name}</h2>
       <p class="secondary">
-        {'Tap a time to say you are on it. '}
+        {tr("Tap a time to say you are on it. ")}
         {routeId
-          ? `Route ${numbers.get(routeId) ?? ''}`
+          ? tr("Route {0}", numbers.get(routeId) ?? '')
           : served?.length
-            ? `Routes ${served.join(', ')}`
+            ? tr("Routes {0}", served.join(', '))
             : ''}
       </p>
-      {times === undefined && <p class="secondary">Loading times…</p>}
-      {times === 'failed' && <p class="note">Times could not be loaded. Check your connection.</p>}
+      {times === undefined && <p class="secondary">{tr("Loading times…")}</p>}
+      {times === 'failed' && <p class="note">{tr("Times could not be loaded. Check your connection.")}</p>}
       {Array.isArray(times) && !times.length && (
-        <p class="secondary">Nothing in the timetable for the next day.</p>
+        <p class="secondary">{tr("Nothing in the timetable for the next day.")}</p>
       )}
       {Array.isArray(times) && (
         <ol class="stops">
@@ -90,8 +91,8 @@ export function StopPanel({ stopId, name, routeId, numbers, served, timeZone }: 
                   <span>
                     <strong>{d.headsign}</strong>
                     <span class={d.delay !== null && d.delay >= 60 ? 'note' : 'secondary'}>
-                      {d.expected >= 86400 ? 'Tomorrow. ' : ''}
-                      {d.delay === null ? 'Timetable only' : delayText(d.delay)}
+                      {d.expected >= 86400 ? tr("Tomorrow. ") : ''}
+                      {d.delay === null ? tr("Timetable only") : delayText(d.delay)}
                     </span>
                   </span>
                   <strong class="when">{formatClock(d.expected)}</strong>

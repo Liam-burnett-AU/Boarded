@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { useEffect, useState } from 'preact/hooks';
 import type { Alert, AlertsResponse } from '../live/types';
 import { load } from '../map/data';
@@ -90,7 +91,7 @@ export function Alerts() {
         {labels.slice(0, 5).map((label) => (
           <span class="route-tag">{label}</span>
         ))}
-        {labels.length > 5 && <span class="secondary">and {labels.length - 5} more</span>}
+        {labels.length > 5 && <span class="secondary">{tr("and {0} more", labels.length - 5)}</span>}
       </span>
     );
   };
@@ -99,25 +100,25 @@ export function Alerts() {
     <>
       <div class="ways">
         <button type="button" class={onlyMine ? 'on' : ''} aria-pressed={onlyMine} onClick={() => setShowMine(true)}>
-          My routes
+          {tr("My routes")}
         </button>
         <button type="button" class={onlyMine ? '' : 'on'} aria-pressed={!onlyMine} onClick={() => setShowMine(false)}>
-          Everything
+          {tr("Everything")}
         </button>
       </div>
       {problem && (
         <p class="note">
-          Alerts could not be updated.{data && ` Showing what was saved at ${new Date(data.generatedAt * 1000).toLocaleString('en-AU', { timeZone: ZONE })}.`}
+          {tr("Alerts could not be updated.{0}", data && tr(" Showing what was saved at {0}.", new Date(data.generatedAt * 1000).toLocaleString('en-AU', { timeZone: ZONE })))}
         </p>
       )}
-      {!data && !problem && <p class="secondary">Loading alerts…</p>}
+      {!data && !problem && <p class="secondary">{tr("Loading alerts…")}</p>}
       {data && !list.length && (
         <p class="panel">
           {!onlyMine
-            ? 'No alerts right now.'
+            ? tr("No alerts right now.")
             : mine.size
-              ? 'No alerts for your routes.'
-              : 'No routes yet. Open Everything and tap Follow on a route, or save a trip.'}
+              ? tr("No alerts for your routes.")
+              : tr("No routes yet. Open Everything and tap Follow on a route, or save a trip.")}
         </p>
       )}
       {list.map((alert) => {
@@ -126,16 +127,16 @@ export function Alerts() {
           <article class="panel alert" key={alert.id}>
             <div class="times-line">
               {tags(alert)}
-              <span class={active ? 'note' : 'secondary'}>{active ? 'Now' : `From ${day(startsAt(alert, now))}`}</span>
+              <span class={active ? 'note' : 'secondary'}>{active ? tr("Now") : tr("From {0}", day(startsAt(alert, now)))}</span>
             </div>
             <h2>{alert.title}</h2>
             <details>
-              <summary>Details</summary>
+              <summary>{tr("Details")}</summary>
               <p>{paragraphs(alert.text)}</p>
               {alert.url && (
                 <p>
                   <a href={alert.url} target="_blank" rel="noopener">
-                    Read on TransLink
+                    {tr("Read on TransLink")}
                   </a>
                 </p>
               )}
@@ -144,7 +145,7 @@ export function Alerts() {
                   const on = followed.some((f) => tidy(f) === tidy(label));
                   return (
                     <button type="button" aria-pressed={on} onClick={() => toggle(label)}>
-                      {on ? `Following ${label}` : `Follow ${label}`}
+                      {on ? tr("Following {0}", label) : tr("Follow {0}", label)}
                     </button>
                   );
                 })}
@@ -155,7 +156,7 @@ export function Alerts() {
       })}
       {followed.length > 0 && (
         <section>
-          <p class="secondary">Following. Tap one to stop.</p>
+          <p class="secondary">{tr("Following. Tap one to stop.")}</p>
           <div class="choices">
             {followed.map((label) => (
               <button type="button" onClick={() => toggle(label)}>

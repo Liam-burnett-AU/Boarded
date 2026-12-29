@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { useEffect, useState } from 'preact/hooks';
 import { lineName } from '../live/lines';
 import { delayText } from '../live/motion';
@@ -82,16 +83,16 @@ export function StationPanel({ station, timeZone, vehicles, onReach, onPick }: P
   return (
     <>
       <h2>{station.name}</h2>
-      {shut.places.has(station.id) && <p class="shut">✕ This station is closed. Check Alerts.</p>}
+      {shut.places.has(station.id) && <p class="shut">{tr("✕ This station is closed. Check Alerts.")}</p>}
       <p class="secondary">
         {count === undefined
-          ? 'Finding where you can go…'
-          : `${count} stations without changing trains, highlighted on the map.`}
+          ? tr("Finding where you can go…")
+          : tr("{0} stations without changing trains, highlighted on the map.", count)}
       </p>
-      {departures === undefined && <p class="secondary">Loading departures…</p>}
-      {departures === 'failed' && <p class="note">Departures could not be loaded. Check your connection.</p>}
+      {departures === undefined && <p class="secondary">{tr("Loading departures…")}</p>}
+      {departures === 'failed' && <p class="note">{tr("Departures could not be loaded. Check your connection.")}</p>}
       {Array.isArray(departures) && !coming.length && (
-        <p class="secondary">No trains leave in the next {SHOWN_HOURS} hours.</p>
+        <p class="secondary">{tr("No trains leave in the next {0} hours.", SHOWN_HOURS)}</p>
       )}
       <ul class="departures">
         {coming.map((d) => (
@@ -105,7 +106,7 @@ export function StationPanel({ station, timeZone, vehicles, onReach, onPick }: P
                   {d.platform && `, platform ${d.platform}`}
                 </span>
                 <span class={d.delay !== null && d.delay >= 60 ? 'note' : 'secondary'}>
-                  {d.vehicle ? `${delayText(d.delay)}. Show train` : 'Timetable only. Show stops'}
+                  {d.vehicle ? tr("{0}. Show train", delayText(d.delay)) : tr("Timetable only. Show stops")}
                 </span>
               </span>
               <span aria-hidden="true">›</span>

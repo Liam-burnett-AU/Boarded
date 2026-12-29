@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { useEffect, useState } from 'preact/hooks';
 import { load } from '../map/data';
 import { myLocation } from '../plan/PlacePicker';
@@ -31,13 +32,13 @@ function StopCard({ group, here }: { group: StopGroup; here: Place | null }) {
       <a class="stop-head" href={stopLink(group)}>
         <strong>{group.name}</strong>
         <span class="secondary">
-          {here ? `${Math.max(1, Math.round(walkSeconds(here, group) / 60))} min walk ` : ''}
+          {here ? tr("{0} min walk ", Math.max(1, Math.round(walkSeconds(here, group) / 60))) : ''}
           <span aria-hidden="true">›</span>
         </span>
       </a>
-      {list === undefined && <p class="secondary">Loading…</p>}
-      {list === 'failed' && <p class="note">Departures could not be loaded.</p>}
-      {Array.isArray(list) && !list.length && <p class="secondary">Nothing in the next 6 hours.</p>}
+      {list === undefined && <p class="secondary">{tr("Loading…")}</p>}
+      {list === 'failed' && <p class="note">{tr("Departures could not be loaded.")}</p>}
+      {Array.isArray(list) && !list.length && <p class="secondary">{tr("Nothing in the next 6 hours.")}</p>}
       {Array.isArray(list) && (
         <ul class="board">
           {list.map((d) => (
@@ -63,7 +64,7 @@ function UsualCard({ usual, groups }: { usual: Usual; groups: StopGroup[] }) {
   if (!group || !next) return null;
   return (
     <a class="usual" href={stopLink(group)}>
-      <span class="secondary">Your usual, from {usual.fromName}</span>
+      <span class="secondary">{tr("Your usual, from {0}", usual.fromName)}</span>
       <span class="usual-main">
         <span class="where">
           <strong class="badge light">{next.badge}</strong>
@@ -75,12 +76,10 @@ function UsualCard({ usual, groups }: { usual: Usual; groups: StopGroup[] }) {
       </span>
       {after.length > 0 && (
         <span class="secondary">
-          Then{' '}
-          {after
+          {tr("Then {0} min", after
             .slice(0, 2)
             .map((d) => Math.max(0, Math.round((d.expected - localNow(ZONE).seconds) / 60)))
-            .join(' and ')}{' '}
-          min
+            .join(` ${tr('and')} `))}
         </span>
       )}
     </a>
@@ -106,13 +105,13 @@ export function Nearby() {
       },
       () => {
         setAsking(false);
-        setProblem('Your location is not available. You can still save stops from the Search tab or a stop page.');
+        setProblem(tr("Your location is not available. You can still save stops from the Search tab or a stop page."));
       },
     );
   };
 
   useEffect(() => {
-    stopGroups().then(setGroups, () => setProblem('Stops could not be loaded. Check your connection.'));
+    stopGroups().then(setGroups, () => setProblem(tr("Stops could not be loaded. Check your connection.")));
     tripStore.all().then(setTrips, () => {});
     // ask for the location only once the person has chosen to
     if (localStorage.getItem(ASKED)) find();
@@ -128,8 +127,8 @@ export function Nearby() {
       {active && (
         <a class="row current" href="#/trips/onboard">
           <span>
-            <strong>You are on a trip</strong>
-            <span class="secondary">From {active.board.stopName}</span>
+            <strong>{tr("You are on a trip")}</strong>
+            <span class="secondary">{tr("From {0}", active.board.stopName)}</span>
           </span>
           <span aria-hidden="true">›</span>
         </a>
@@ -145,7 +144,7 @@ export function Nearby() {
             onClick={() => sessionStorage.setItem(RUN, journeyName(j))}
           >
             <span>
-              <span class="secondary">Commute</span>
+              <span class="secondary">{tr("Commute")}</span>
               <strong>{journeyName(j)}</strong>
             </span>
             <span aria-hidden="true">›</span>
@@ -159,14 +158,14 @@ export function Nearby() {
       ))}
       {!here && (
         <button type="button" class="wide" disabled={asking} onClick={find}>
-          {asking ? 'Finding you…' : 'Show stops near me'}
+          {asking ? tr("Finding you…") : tr("Show stops near me")}
         </button>
       )}
-      {!here && <p class="secondary">Your location is used on this phone only.</p>}
+      {!here && <p class="secondary">{tr("Your location is used on this phone only.")}</p>}
       {problem && <p class="note">{problem}</p>}
-      {here && !groups && !problem && <p class="secondary">Loading stops…</p>}
+      {here && !groups && !problem && <p class="secondary">{tr("Loading stops…")}</p>}
       {here && groups && !near.length && !kept.length && (
-        <p class="panel">No stops within 3 km of you. Save one from the Search tab, or try the Map.</p>
+        <p class="panel">{tr("No stops within 3 km of you. Save one from the Search tab, or try the Map.")}</p>
       )}
       {near.map((g) => (
         <StopCard key={g.ids[0]} group={g} here={here} />

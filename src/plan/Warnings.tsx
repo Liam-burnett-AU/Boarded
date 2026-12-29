@@ -1,4 +1,5 @@
 /** Important alerts, for a journey just planned or one saved earlier. */
+import { tr } from '../i18n';
 import { useEffect, useState } from 'preact/hooks';
 import { paragraphs } from '../alerts/match';
 import type { Alert, AlertsResponse } from '../live/types';
@@ -47,12 +48,12 @@ export function Warnings({ alerts }: { alerts: Alert[] }) {
         <article class="panel alert warning" key={a.id}>
           <h2>⚠ {a.title}</h2>
           <details>
-            <summary>Details</summary>
+            <summary>{tr("Details")}</summary>
             <p>{paragraphs(a.text)}</p>
             {a.url && (
               <p>
                 <a href={a.url} target="_blank" rel="noopener">
-                  Read on TransLink
+                  {tr("Read on TransLink")}
                 </a>
               </p>
             )}

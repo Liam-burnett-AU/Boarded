@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { useEffect, useState } from 'preact/hooks';
 import { lineName } from '../live/lines';
 import { delayText } from '../live/motion';
@@ -58,17 +59,17 @@ export function TripPanel({ tripId, routeId, vehicle, timeZone, updated, other }
     : -1;
   return (
     <>
-      <h2>{other ? other.title : vehicle ? `Train ${vehicle.label}` : lineName(routeId)}</h2>
+      <h2>{other ? other.title : vehicle ? tr("Train {0}", vehicle.label) : lineName(routeId)}</h2>
       <p class="secondary">
         {other
           ? other.subtitle
           : vehicle
             ? lineName(routeId, vehicle.beforeCity)
-            : 'Not on the map yet. Times are from the timetable.'}
+            : tr("Not on the map yet. Times are from the timetable.")}
       </p>
-      {stops === undefined && <p class="secondary">Loading stops…</p>}
-      {stops === 'failed' && <p class="note">The stops could not be loaded. Check your connection.</p>}
-      {stops === null && <p class="note">This service is not in the timetable.</p>}
+      {stops === undefined && <p class="secondary">{tr("Loading stops…")}</p>}
+      {stops === 'failed' && <p class="note">{tr("The stops could not be loaded. Check your connection.")}</p>}
+      {stops === null && <p class="note">{tr("This service is not in the timetable.")}</p>}
       <BoardButton tripId={tripId} routeId={routeId} vehicle={vehicle} />
       {Array.isArray(stops) && (
         <ol class="stops">
@@ -78,10 +79,10 @@ export function TripPanel({ tripId, routeId, vehicle, timeZone, updated, other }
               <li class={s.passed ? 'passed' : i === next ? 'here' : ''}>
                 <span>
                   <strong>{s.name}</strong>
-                  {(shut.places.has(s.id) || shut.places.has(s.stationId)) && <span class="shut">✕ Closed</span>}
+                  {(shut.places.has(s.id) || shut.places.has(s.stationId)) && <span class="shut">{tr("✕ Closed")}</span>}
                   <span class="secondary">
-                    {s.passed ? 'Passed' : i === next ? 'Next stop' : ''}
-                    {(s.live?.platform || s.platform) && ` Platform ${s.live?.platform || s.platform}`}
+                    {s.passed ? tr("Passed") : i === next ? tr("Next stop") : ''}
+                    {(s.live?.platform || s.platform) && tr(" Platform {0}", s.live?.platform || s.platform)}
                   </span>
                   {!s.passed && s.live?.delay != null && (
                     <span class={late ? 'note' : 'secondary'}>{delayText(s.live.delay)}</span>

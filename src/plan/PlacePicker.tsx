@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { useEffect, useState } from 'preact/hooks';
 import { lazy } from '../lazy';
 import { findPlaces, placeNames } from './data';
@@ -7,19 +8,22 @@ const PickMap = lazy<{ start: Place | undefined; onPick(spot: { lat: number; lon
   () => import('./PickMap'),
 );
 
-export const SAVED = ['Home', 'School'] as const;
+export const SAVED = ['Home', 'Work', 'School'] as const;
 
 export function savedPlace(name: string): Place | null {
   try {
     const found = JSON.parse(localStorage.getItem(`boarded:place:${name}`) ?? 'null') as Place | null;
-    return found && Number.isFinite(found.lat) && Number.isFinite(found.lon) ? { ...found, name } : null;
+    return found && Number.isFinite(found.lat) && Number.isFinite(found.lon)
+      ? { lat: found.lat, lon: found.lon, name }
+      : null;
   } catch {
     return null;
   }
 }
 
-const savePlace = (name: string, p: Place) =>
+export const savePlace = (name: string, p: Place) =>
   localStorage.setItem(`boarded:place:${name}`, JSON.stringify({ name, lat: p.lat, lon: p.lon }));
+export const forgetPlace = (name: string) => localStorage.removeItem(`boarded:place:${name}`);
 
 export function myLocation(): Promise<Place> {
   return new Promise((resolve, reject) => {
@@ -48,7 +52,7 @@ export function PlacePicker({ label, value, onChange }: Props) {
 
   useEffect(() => {
     if (open && !all) {
-      placeNames().then(setAll, () => setProblem('Stops could not be loaded. Check your connection.'));
+      placeNames().then(setAll, () => setProblem(tr("Stops could not be loaded. Check your connection.")));
     }
   }, [open]);
 
@@ -64,7 +68,7 @@ export function PlacePicker({ label, value, onChange }: Props) {
     return (
       <button type="button" class="place" onClick={() => setOpen(true)}>
         <span class="secondary">{label}</span>
-        <strong>{value?.name ?? 'Choose a place'}</strong>
+        <strong>{(value && tr(value.name)) ?? tr("Choose a place")}</strong>
       </button>
     );
   }
@@ -75,7 +79,7 @@ export function PlacePicker({ label, value, onChange }: Props) {
   return (
     <section class="panel picker">
       <label class="secondary" for={id}>
-        {label}: stop or station
+        {tr("{0}: stop or station", label)}
       </label>
       <input id={id} type="search" autocomplete="off" value={text} onInput={(e) => setText(e.currentTarget.value)} />
       {problem && <p class="note">{problem}</p>}
@@ -93,12 +97,12 @@ export function PlacePicker({ label, value, onChange }: Props) {
       <div class="choices">
         <button
           type="button"
-          onClick={() => myLocation().then(choose, () => setProblem('Your location is not available.'))}
+          onClick={() => myLocation().then(choose, () => setProblem(tr("Your location is not available.")))}
         >
-          My location
+          {tr("My location")}
         </button>
         <button type="button" onClick={() => setOnMap(!onMap)}>
-          Choose on map
+          {tr("Choose on map")}
         </button>
         {SAVED.map((name) => {
           const saved = savedPlace(name);
@@ -118,7 +122,7 @@ export function PlacePicker({ label, value, onChange }: Props) {
                 setSaves((n) => n + 1);
               }}
             >
-              Save as {name}
+              {tr("Save as {0}", name)}
             </button>
           ) : null;
         })}
@@ -130,11 +134,11 @@ export function PlacePicker({ label, value, onChange }: Props) {
               choose({ ...value!, name: 'Spot on the map' });
             }}
           >
-            Forget {name}
+            {tr("Forget {0}", name)}
           </button>
         ))}
         <button type="button" onClick={() => setOpen(false)}>
-          Cancel
+          {tr("Cancel")}
         </button>
       </div>
       {onMap && (

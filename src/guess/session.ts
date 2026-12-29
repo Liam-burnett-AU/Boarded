@@ -2,6 +2,7 @@
  * One guess at a time, kept outside any screen so it can start when the app
  * opens. Location stays on the phone.
  */
+import { tr } from '../i18n/index.ts';
 import { useEffect, useState } from 'preact/hooks';
 import type { Vehicle, VehiclesResponse } from '../live/types';
 import { activeTrip } from '../trips/store';
@@ -83,10 +84,10 @@ export function startGuess() {
       data.samples.push(sample);
       set({ latest: sample, problem: '' });
     },
-    (error) => set({ problem: error.code === 1 ? 'Location is turned off for Boarded.' : 'No GPS signal just now.' }),
+    (error) => set({ problem: error.code === 1 ? tr("Location is turned off for Boarded.") : tr("No GPS signal just now.") }),
     { enableHighAccuracy: true, maximumAge: 0, timeout: 20_000 },
   );
-  if (watch === undefined) set({ problem: 'This device cannot give its location.' });
+  if (watch === undefined) set({ problem: tr("This device cannot give its location.") });
 
   async function poll() {
     await Promise.all(

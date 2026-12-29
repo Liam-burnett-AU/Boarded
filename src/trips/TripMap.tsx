@@ -1,4 +1,5 @@
 /** Every stop of the service you are on, with the vehicle when it reports. */
+import { tr } from '../i18n';
 import { LngLatBounds, type Map as MapLibre } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Reach, RouteMapFile, Vehicle } from '../live/types';
@@ -163,7 +164,7 @@ export default function TripMap({ trip, off, vehicle, ride }: Props) {
             id: 'you',
             lon: at[0],
             lat: at[1],
-            label: 'You',
+            label: tr("You"),
             look: vehicle ? 'next' : 'next estimated',
             time: vehicle ? vehicle.time : now / 1000,
           }]
@@ -180,13 +181,13 @@ export default function TripMap({ trip, off, vehicle, ride }: Props) {
     if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: 30, maxZoom: 15 });
   }, [whole]);
 
-  if (!ride) return <div ref={container} class="long-map" role="application" aria-label="Map of the stops on this service" />;
+  if (!ride) return <div ref={container} class="long-map" role="application" aria-label={tr("Map of the stops on this service")} />;
   return (
     <div class="ride-map">
-      <div ref={container} class="long-map" role="application" aria-label="Where you are on the line" />
-      {!vehicle && <span class="ride-estimate">Estimated from the timetable</span>}
+      <div ref={container} class="long-map" role="application" aria-label={tr("Where you are on the line")} />
+      {!vehicle && <span class="ride-estimate">{tr("Estimated from the timetable")}</span>}
       <button type="button" class="ride-zoom" onClick={() => setWhole(!whole)}>
-        {whole ? 'Follow me' : 'Whole line'}
+        {whole ? tr("Follow me") : tr("Whole line")}
       </button>
     </div>
   );

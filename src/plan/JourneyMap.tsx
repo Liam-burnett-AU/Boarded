@@ -1,4 +1,5 @@
 /** The chosen journey on a map, with the next vehicle to board. */
+import { tr } from '../i18n';
 import { LngLatBounds, Marker, type GeoJSONSource, type Map as MapLibre } from 'maplibre-gl';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { createMap } from '../map/base';
@@ -145,12 +146,12 @@ export default function JourneyMap({ journey, focus, vehicles }: Props) {
         lat: v.lat,
         lon: v.lon,
         // the word, size and ring mark the one to catch, not colour alone
-        label: v.next ? `Next: ${v.label}` : v.label,
+        label: v.next ? tr("Next: {0}", v.label) : v.label,
         look: `${v.next ? 'next' : ''} ${v.passed ? 'passed' : ''}`,
         time: v.time,
       })),
     );
   }, [ready, vehicles.map((v) => `${v.id}${v.lat}${v.lon}${v.next}${v.passed}`).join()]);
 
-  return <div ref={container} class="long-map" role="application" aria-label="Map of your journey" />;
+  return <div ref={container} class="long-map" role="application" aria-label={tr("Map of your journey")} />;
 }

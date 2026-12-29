@@ -1,4 +1,5 @@
 /** The live board for one stop, filtered by route. */
+import { tr } from '../i18n';
 import { useEffect, useState } from 'preact/hooks';
 import type { RouteMapFile } from '../live/types';
 import { load } from '../map/data';
@@ -24,7 +25,7 @@ function Trip({ d }: { d: Departure }) {
       () => setNames({}),
     );
   }, [d.routeId]);
-  if (d.mode && !names) return <p class="secondary">Loading stops…</p>;
+  if (d.mode && !names) return <p class="secondary">{tr("Loading stops…")}</p>;
   return (
     <div class="panel">
       <TripPanel
@@ -59,8 +60,8 @@ export function StopScreen({ id }: { id: string }) {
     );
   }, [id]);
 
-  if (group === undefined) return <p class="secondary">Loading…</p>;
-  if (group === null) return <p class="panel">That stop could not be found.</p>;
+  if (group === undefined) return <p class="secondary">{tr("Loading…")}</p>;
+  if (group === null) return <p class="panel">{tr("That stop could not be found.")}</p>;
 
   const isSaved = group.ids.some((i) => saved.includes(i));
   const routes = Array.isArray(list) ? [...new Set(list.map((d) => d.route))] : [];
@@ -74,27 +75,27 @@ export function StopScreen({ id }: { id: string }) {
   return (
     <>
       <h2>{group.name}</h2>
-      {group.ids.some((i) => shut.places.has(i)) && <p class="shut">✕ Closed. Check Alerts before you go.</p>}
+      {group.ids.some((i) => shut.places.has(i)) && <p class="shut">{tr("✕ Closed. Check Alerts before you go.")}</p>}
       {routes.length > 1 && (
-        <div class="choices" role="group" aria-label="Routes">
+        <div class="choices" role="group" aria-label={tr("Routes")}>
           {[null, ...routes].map((r) => (
             <button type="button" class={filter === r ? 'picked' : ''} aria-pressed={filter === r} onClick={() => setFilter(r)}>
-              {r?.replace(/ line$/, '') ?? 'All'}
+              {r?.replace(/ line$/, '') ?? tr("All")}
             </button>
           ))}
         </div>
       )}
       <div class="ways">
         <button type="button" aria-pressed={isSaved} onClick={save}>
-          {isSaved ? 'Saved ✓' : 'Save stop'}
+          {isSaved ? tr("Saved ✓") : tr("Save stop")}
         </button>
         <button type="button" class={full ? 'on' : ''} aria-pressed={full} onClick={() => setFull(!full)}>
-          Full timetable
+          {tr("Full timetable")}
         </button>
       </div>
-      {list === undefined && <p class="secondary">Loading departures…</p>}
-      {list === 'failed' && <p class="note">Departures could not be loaded. Check your connection.</p>}
-      {Array.isArray(list) && !shown.length && <p class="secondary">Nothing coming up.</p>}
+      {list === undefined && <p class="secondary">{tr("Loading departures…")}</p>}
+      {list === 'failed' && <p class="note">{tr("Departures could not be loaded. Check your connection.")}</p>}
+      {Array.isArray(list) && !shown.length && <p class="secondary">{tr("Nothing coming up.")}</p>}
       <ul class="board">
         {shown.map((d) => {
           const key = `${d.tripId}:${d.stopId}:${d.serviceDate}`;

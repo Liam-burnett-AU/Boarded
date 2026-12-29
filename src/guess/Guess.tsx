@@ -1,4 +1,5 @@
 /** "What am I on?" It only ever suggests: a trip is saved when you say so. */
+import { tr } from '../i18n';
 import { useEffect, useState } from 'preact/hooks';
 import { lineName } from '../live/lines';
 import { delayText } from '../live/motion';
@@ -17,7 +18,7 @@ const BADGE = { train: 'Train', bus: 'Bus', tram: 'Tram', ferry: 'Ferry' };
 
 const title = (f: Found) =>
   f.candidate.mode === 'train'
-    ? `Train ${f.seen.latest.label}`
+    ? tr("Train {0}", f.seen.latest.label)
     : f.candidate.mode === 'ferry'
       ? f.seen.latest.label
       : `${f.candidate.mode === 'bus' ? 'Route' : 'Tram'} ${f.number}`;
@@ -68,33 +69,32 @@ function Recording({ data, result, at }: { data: Collected; result: Analysis; at
 
   return (
     <details class="panel">
-      <summary>Save a test recording</summary>
+      <summary>{tr("Save a test recording")}</summary>
       <div class="picker">
         <p class="secondary">
-          For tuning the guess. The file holds your location over that minute or so. It stays on your phone unless you
-          send it.
+          {tr("For tuning the guess. The file holds your location over that minute or so. It stays on your phone unless you send it.")}
         </p>
         <label>
-          What were you really on?
+          {tr("What were you really on?")}
           <select value={truth} onChange={(e) => setTruth(e.currentTarget.value)}>
-            <option value="">Choose</option>
+            <option value="">{tr("Choose")}</option>
             {result.found.map((f) => (
               <option value={f.candidate.id}>
                 {title(f)}, {subtitle(f)}
               </option>
             ))}
-            <option value="other">Something not listed</option>
-            <option value="none">Nothing, I was not on board</option>
+            <option value="other">{tr("Something not listed")}</option>
+            <option value="none">{tr("Nothing, I was not on board")}</option>
           </select>
         </label>
         <label>
-          Notes, such as the train number or where you were
+          {tr("Notes, such as the train number or where you were")}
           <input type="text" value={note} onInput={(e) => setNote(e.currentTarget.value)} />
         </label>
         <button type="button" class="wide" disabled={!truth} onClick={save}>
-          Save recording
+          {tr("Save recording")}
         </button>
-        {sent && <p class="secondary">Saved. Send me that file in our chat.</p>}
+        {sent && <p class="secondary">{tr("Saved. Send me that file in our chat.")}</p>}
       </div>
     </details>
   );
@@ -117,13 +117,12 @@ export function Guess() {
     return (
       <>
         <p class="panel">
-          Once you are on board, Boarded watches where you go for about {SECONDS} seconds and works out which service
-          matches. Keep the app open while it does.
+          {tr("Once you are on board, Boarded watches where you go for about {0} seconds and works out which service matches. Keep the app open while it does.", SECONDS)}
         </p>
         <button type="button" class="wide" onClick={start}>
-          What am I on?
+          {tr("What am I on?")}
         </button>
-        <p class="secondary">Your location stays on this phone. It works best above ground and after you start moving.</p>
+        <p class="secondary">{tr("Your location stays on this phone. It works best above ground and after you start moving.")}</p>
         <RouteSearch />
       </>
     );
@@ -134,21 +133,20 @@ export function Guess() {
     return (
       <>
         <section class="panel" aria-live="polite">
-          <h2>{phase === 'thinking' ? 'Matching…' : 'Watching where you go…'}</h2>
-          <progress max={SECONDS} value={Math.min(elapsed, SECONDS)} aria-label="Time collected" />
+          <h2>{phase === 'thinking' ? tr("Matching…") : tr("Watching where you go…")}</h2>
+          <progress max={SECONDS} value={Math.min(elapsed, SECONDS)} aria-label={tr("Time collected")} />
           <p class="secondary">
-            {Math.max(0, SECONDS - elapsed)} seconds to go.{' '}
-            {latest ? `GPS within ${Math.round(latest.accuracy)} m.` : 'Waiting for GPS.'}
+            {tr("{0} seconds to go. {1}", Math.max(0, SECONDS - elapsed), latest ? tr("GPS within {0} m.", Math.round(latest.accuracy)) : tr("Waiting for GPS."))}
           </p>
-          {(problem || rough) && <p class="note">{problem || 'The GPS signal is weak. Sit near a window if you can.'}</p>}
+          {(problem || rough) && <p class="note">{problem || tr("The GPS signal is weak. Sit near a window if you can.")}</p>}
         </section>
         {phase === 'watching' && (
           <>
             <button type="button" class="wide" disabled={elapsed < EARLIEST || !latest} onClick={finishNow}>
-              Guess now
+              {tr("Guess now")}
             </button>
             <button type="button" onClick={cancelGuess}>
-              Cancel
+              {tr("Cancel")}
             </button>
             <RouteSearch />
           </>
@@ -167,49 +165,48 @@ export function Guess() {
 
   return (
     <>
-      {failed && <p class="note">The timetable could not be loaded. Check your connection and try again.</p>}
+      {failed && <p class="note">{tr("The timetable could not be loaded. Check your connection and try again.")}</p>}
       {!failed && verdict === 'weak' && (
         <p class="panel">
-          <strong>I couldn’t tell.</strong>{' '}
+          <strong>{tr("I couldn’t tell.")}</strong>{' '}
           {!samples.length
-            ? 'There was no usable GPS signal, which happens in tunnels and under stations.'
+            ? tr("There was no usable GPS signal, which happens in tunnels and under stations.")
             : found.length
-              ? 'Nothing matched well. The closest are below.'
-              : 'No live vehicle was close enough.'}
+              ? tr("Nothing matched well. The closest are below.")
+              : tr("No live vehicle was close enough.")}
         </p>
       )}
       {!moving && found.length > 0 && (
-        <p class="note">You have hardly moved, so this is a guess from position only. Try again once you are going.</p>
+        <p class="note">{tr("You have hardly moved, so this is a guess from position only. Try again once you are going.")}</p>
       )}
       {pick && (
         <>
-          <h2>{verdict === 'strong' && chosen === 0 ? `Are you on this ${NOUN[pick.candidate.mode]}?` : 'Is it this one?'}</h2>
+          <h2>{verdict === 'strong' && chosen === 0 ? tr("Are you on this {0}?", NOUN[pick.candidate.mode]) : tr("Is it this one?")}</h2>
           <section class="panel big">
             <strong class="stop-name">{title(pick)}</strong>
             <span>{subtitle(pick)}</span>
             {stop && (
               <span>
-                Next stop {stop.name}
-                {stop.platform && `, platform ${stop.platform}`}, due {formatClock(stop.time + (delay ?? 0))}
+                {tr("Next stop {0}{1}, due {2}", stop.name, stop.platform && `, platform ${stop.platform}`, formatClock(stop.time + (delay ?? 0)))}
               </span>
             )}
-            <span class="secondary">{delay === null ? 'No delay information' : delayText(delay)}</span>
+            <span class="secondary">{delay === null ? tr("No delay information") : delayText(delay)}</span>
             <span class="secondary">
-              {chosen === 0 && verdict === 'strong' ? 'Strong match. ' : ''}
+              {chosen === 0 && verdict === 'strong' ? tr("Strong match. ") : ''}
               {reason(pick)}
             </span>
           </section>
           {pick.stops.length > 1 ? (
-            <StartTrip key={pick.candidate.id} label="Yes, start my trip" service={service(pick, samples[0] ?? { lat: 0, lon: 0 })} />
+            <StartTrip key={pick.candidate.id} label={tr("Yes, start my trip")} service={service(pick, samples[0] ?? { lat: 0, lon: 0 })} />
           ) : (
-            <p class="note">Its stops are not in the timetable, so a trip cannot be started from here.</p>
+            <p class="note">{tr("Its stops are not in the timetable, so a trip cannot be started from here.")}</p>
           )}
         </>
       )}
       {found.length > 1 && (
         <>
           <p>
-            <strong>Not that one?</strong>
+            <strong>{tr("Not that one?")}</strong>
           </p>
           <ul class="board">
             {found.map((f, i) =>
@@ -230,7 +227,7 @@ export function Guess() {
       )}
       <RouteSearch />
       <button type="button" onClick={start}>
-        Try again
+        {tr("Try again")}
       </button>
       {result && <Recording data={data} result={result} at={at} />}
     </>
