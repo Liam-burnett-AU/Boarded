@@ -128,6 +128,8 @@ export function App() {
       ? (SERVICES.find((s) => s.id === long)?.name ?? tr("Long distance trains"))
       : path === '/map'
       ? tr("What do you want to see?")
+      : path === '/search'
+        ? tr('Plan a trip')
       : path === '/settings'
         ? tr('Settings')
       : path === '/fireworks'
@@ -173,7 +175,7 @@ export function App() {
   return (
     <>
       <header class="bar">
-        {(inner || long !== null || tripsInner || path === '/guess' || path === '/fireworks' || path === '/settings' || path.startsWith('/stop/')) && (
+        {(inner || long !== null || tripsInner || path === '/guess' || path === '/fireworks' || path === '/settings' || path === '/search' || path.startsWith('/stop/')) && (
           <button type="button" class="back" onClick={goBack}>
             <span aria-hidden="true">‹</span> {tr(" Back")}
           </button>
@@ -207,6 +209,8 @@ export function App() {
           <OnBoard />
         ) : path === '/trips/add' ? (
           <AddTrip />
+        ) : path === '/search' ? (
+          <Planner />
         ) : path === '/guess' ? (
           <Guess />
         ) : path === '/settings' ? (
@@ -219,8 +223,10 @@ export function App() {
           <>
             <InstallGuide />
             <Nearby>
-              <h2>{tr('Plan a trip')}</h2>
-              <Planner />
+              <a class="row plan-button" href="#/search">
+                <strong>{tr('Plan a trip')}</strong>
+                <span aria-hidden="true">›</span>
+              </a>
               {Date.now() < Date.parse('2027-01-01T03:00:00+10:00') && (
                 <a class="ride-prompt" href="#/fireworks">
                   <strong>{tr('New Year’s Eve fireworks')}</strong>

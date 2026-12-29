@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { journeyName, RUN, savedJourneys } from '../plan/saved';
 import { tr } from '../i18n';
 import { useEffect, useState } from 'preact/hooks';
 import { load } from '../map/data';
@@ -86,7 +87,7 @@ function UsualCard({ usual, groups }: { usual: Usual; groups: StopGroup[] }) {
   );
 }
 
-/** The home screen. `children` sit under the on board check: the trip search. */
+/** The home screen. `children` sit under the on board check: the way to trip search. */
 export function Nearby({ children }: { children?: ComponentChildren }) {
   const [here, setHere] = useState<Place | null>(null);
   const [asking, setAsking] = useState(false);
@@ -136,6 +137,22 @@ export function Nearby({ children }: { children?: ComponentChildren }) {
       )}
       {!active && <RidePrompt />}
       {children}
+      {savedJourneys()
+        .filter((j) => j.commute)
+        .map((j) => (
+          <a
+            class="row commute"
+            href="#/search"
+            key={journeyName(j)}
+            onClick={() => sessionStorage.setItem(RUN, journeyName(j))}
+          >
+            <span>
+              <span class="secondary">{tr("Commute")}</span>
+              <strong>{journeyName(j)}</strong>
+            </span>
+            <span aria-hidden="true">›</span>
+          </a>
+        ))}
       <h2>{tr("Near you")}</h2>
       {/* every platform of a saved stop counts */}
       <HomeAlerts trips={trips} stopIds={kept.flatMap((g) => g.ids)} />

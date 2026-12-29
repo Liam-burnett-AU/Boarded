@@ -1174,3 +1174,7 @@ input[type='datetime-local'] {
   height: env(safe-area-inset-top, 0px);
   background: #28265c;
 }
+
+.plan-button {
+  border: 2px solid var(--secondary);
+}
