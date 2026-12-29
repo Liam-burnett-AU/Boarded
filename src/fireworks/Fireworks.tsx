@@ -12,7 +12,7 @@ export function Fireworks() {
 
   const go = (place: Go) => {
     sessionStorage.setItem(GO, JSON.stringify(place));
-    location.hash = '#/search';
+    location.hash = '#/';
   };
 
   return (

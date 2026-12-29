@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { tr } from '../i18n';
 import { useEffect, useState } from 'preact/hooks';
 import { load } from '../map/data';
@@ -7,7 +8,6 @@ import type { PlanStops } from '../timetable/planfile';
 import { localNow } from '../timetable/time';
 import type { Trip } from '../trips/model';
 import { tripStore } from '../trips/store';
-import { journeyName, RUN, savedJourneys } from '../plan/saved';
 import { HomeAlerts } from './HomeAlerts';
 import { RidePrompt } from './RidePrompt';
 import { RowBody, When } from './Row';
@@ -86,7 +86,8 @@ function UsualCard({ usual, groups }: { usual: Usual; groups: StopGroup[] }) {
   );
 }
 
-export function Nearby() {
+/** The home screen. `children` sit under the on board check: the trip search. */
+export function Nearby({ children }: { children?: ComponentChildren }) {
   const [here, setHere] = useState<Place | null>(null);
   const [asking, setAsking] = useState(false);
   const [problem, setProblem] = useState('');
@@ -105,7 +106,7 @@ export function Nearby() {
       },
       () => {
         setAsking(false);
-        setProblem(tr("Your location is not available. You can still save stops from the Search tab or a stop page."));
+        setProblem(tr("Your location is not available. You can still save stops from a stop page."));
       },
     );
   };
@@ -134,22 +135,8 @@ export function Nearby() {
         </a>
       )}
       {!active && <RidePrompt />}
-      {savedJourneys()
-        .filter((j) => j.commute)
-        .map((j) => (
-          <a
-            class="row commute"
-            href="#/search"
-            key={journeyName(j)}
-            onClick={() => sessionStorage.setItem(RUN, journeyName(j))}
-          >
-            <span>
-              <span class="secondary">{tr("Commute")}</span>
-              <strong>{journeyName(j)}</strong>
-            </span>
-            <span aria-hidden="true">›</span>
-          </a>
-        ))}
+      {children}
+      <h2>{tr("Near you")}</h2>
       {/* every platform of a saved stop counts */}
       <HomeAlerts trips={trips} stopIds={kept.flatMap((g) => g.ids)} />
       {usual && groups && <UsualCard usual={usual} groups={groups} />}
@@ -165,7 +152,7 @@ export function Nearby() {
       {problem && <p class="note">{problem}</p>}
       {here && !groups && !problem && <p class="secondary">{tr("Loading stops…")}</p>}
       {here && groups && !near.length && !kept.length && (
-        <p class="panel">{tr("No stops within 3 km of you. Save one from the Search tab, or try the Map.")}</p>
+        <p class="panel">{tr("No stops within 3 km of you. Try the Map.")}</p>
       )}
       {near.map((g) => (
         <StopCard key={g.ids[0]} group={g} here={here} />

@@ -15,7 +15,7 @@ export function Settings() {
   return (
     <>
       <h2>{tr('Places')}</h2>
-      <p class="secondary">{tr('Saved on this phone only. Use them in Search.')}</p>
+      <p class="secondary">{tr('Saved on this phone only. Use them when planning a trip.')}</p>
       {SAVED.map((name) => {
         const place = savedPlace(name);
         return (

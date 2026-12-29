@@ -142,9 +142,7 @@ export function App() {
           ? tr("On board")
           : path === '/trips/add'
             ? tr("Add a trip")
-            : path === '/search'
-          ? tr("Plan a trip")
-          : (TABS.find((t) => t.path === path)?.label ?? tr("About"));
+            : (TABS.find((t) => t.path === path)?.label ?? tr("About"));
 
   if (path === '/trips/ride') {
     return (
@@ -209,8 +207,6 @@ export function App() {
           <OnBoard />
         ) : path === '/trips/add' ? (
           <AddTrip />
-        ) : path === '/search' ? (
-          <Planner />
         ) : path === '/guess' ? (
           <Guess />
         ) : path === '/settings' ? (
@@ -222,13 +218,16 @@ export function App() {
         ) : (
           <>
             <InstallGuide />
-            {Date.now() < Date.parse('2027-01-01T03:00:00+10:00') && (
-              <a class="ride-prompt" href="#/fireworks">
-                <strong>{tr("New Year’s Eve fireworks")}</strong>
-                <span>{tr("Times and how to get there ›")}</span>
-              </a>
-            )}
-            <Nearby />
+            <Nearby>
+              <h2>{tr('Plan a trip')}</h2>
+              <Planner />
+              {Date.now() < Date.parse('2027-01-01T03:00:00+10:00') && (
+                <a class="ride-prompt" href="#/fireworks">
+                  <strong>{tr('New Year’s Eve fireworks')}</strong>
+                  <span>{tr('Times and how to get there ›')}</span>
+                </a>
+              )}
+            </Nearby>
             <a class="row" href="#/about">
               {tr("About and data credits ")} <span aria-hidden="true">›</span>
             </a>

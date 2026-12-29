@@ -1,9 +1,8 @@
-import { tr } from './i18n/index.ts';
+import { language, tr } from './i18n/index.ts';
 export const TABS = [
-  { path: '/', label: tr("Nearby") },
+  { path: '/', label: language === 'zh' ? '首页' : 'Home' },
   { path: '/map', label: tr("Map") },
   { path: '/trips', label: tr("Trips") },
-  { path: '/search', label: tr("Search") },
   { path: '/alerts', label: tr("Alerts") },
 ] as const;
 

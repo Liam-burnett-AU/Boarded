@@ -70,7 +70,7 @@ export function Planned({ onTaken }: { onTaken(): void }) {
         )}
         <Warnings alerts={savedWarnings(alerts, j)} />
         <div class="choices">
-          <a class="chip" href="#/search" onClick={() => sessionStorage.setItem(RUN, name)}>
+          <a class="chip" href="#/" onClick={() => sessionStorage.setItem(RUN, name)}>
             {tr("Plan again")}
           </a>
           {legs.length > 0 && (
