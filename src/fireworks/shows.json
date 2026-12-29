@@ -1,0 +1,385 @@
+[
+ {
+  "name": "Brisbane",
+  "source": [
+   "Brisbane Kids",
+   "https://brisbanekids.com.au/new-years-eve-fireworks-brisbane/"
+  ],
+  "transport": [
+   "Trains: extra services 8pm to 9:30pm and midnight to 1:30am on all lines except Airport, then about one an hour.",
+   "Buses: from 7:30pm to 1:30am most buses leaving the city skip Cultural Centre, South Bank and Mater Hill.",
+   "Ferries: all stop from 7:40pm to 8pm and 11:55pm to 12:15am. QUT Gardens Point and Maritime Museum terminals close from 3pm.",
+   "Fares: normal fares, 50 cents a trip."
+  ],
+  "shows": [
+   {
+    "place": "South Bank",
+    "times": [
+     "19:45",
+     "00:00"
+    ],
+    "lat": -27.4807,
+    "lon": 153.0218
+   },
+   {
+    "place": "Queen's Wharf",
+    "times": [
+     "19:45",
+     "00:00"
+    ],
+    "lat": -27.4727,
+    "lon": 153.0225
+   },
+   {
+    "place": "Howard Smith Wharves",
+    "times": [
+     "19:45",
+     "00:00"
+    ],
+    "lat": -27.4631,
+    "lon": 153.0377
+   },
+   {
+    "place": "Riverside Centre",
+    "times": [
+     "19:45",
+     "00:00"
+    ],
+    "lat": -27.4669,
+    "lon": 153.0313
+   }
+  ]
+ },
+ {
+  "name": "Gold Coast",
+  "source": [
+   "Gold Coast Day Out",
+   "https://goldcoastdayout.com.au/guides/gold-coast-new-years-eve-fireworks-2026/"
+  ],
+  "transport": [
+   "Trams: get off at Cavill Avenue for Surfers Paradise, Broadbeach North for Broadbeach and Southport for Broadwater Parklands. Extra services for 2026 are not confirmed."
+  ],
+  "shows": [
+   {
+    "place": "Surfers Paradise foreshore",
+    "times": [
+     "20:00",
+     "00:00"
+    ],
+    "lat": -28.0017,
+    "lon": 153.4284
+   },
+   {
+    "place": "Kurrawa Beach, Broadbeach",
+    "times": [
+     "20:00",
+     "00:00"
+    ],
+    "lat": -28.029,
+    "lon": 153.4299
+   },
+   {
+    "place": "Kirra Groyne, Coolangatta",
+    "times": [
+     "20:00",
+     "00:00"
+    ],
+    "lat": -28.1674,
+    "lon": 153.5318
+   },
+   {
+    "place": "Broadwater Parklands, Southport",
+    "times": [
+     "20:00"
+    ],
+    "lat": -27.9608,
+    "lon": 153.4114,
+    "note": "Free entry 5pm to 8pm"
+   },
+   {
+    "place": "Coomera Sports Park",
+    "times": [
+     "20:00"
+    ],
+    "lat": -27.8689,
+    "lon": 153.3208
+   },
+   {
+    "place": "Varsity Lakes waterfront stage",
+    "times": [
+     "20:30"
+    ],
+    "lat": -28.0841,
+    "lon": 153.4151
+   },
+   {
+    "place": "Paradise Point Parklands",
+    "times": [
+     "21:00"
+    ],
+    "lat": -27.8873,
+    "lon": 153.3953
+   }
+  ]
+ },
+ {
+  "name": "Sunshine Coast and Noosa",
+  "source": [
+   "Brisbane Kids",
+   "https://brisbanekids.com.au/new-years-eve-fireworks-brisbane/"
+  ],
+  "transport": [
+   "No confirmed extra services. The events are alcohol and glass free."
+  ],
+  "shows": [
+   {
+    "place": "Mooloolaba Esplanade",
+    "times": [
+     "20:30",
+     "00:00"
+    ],
+    "lat": -26.677,
+    "lon": 153.1159
+   },
+   {
+    "place": "Tickle Park, Coolum",
+    "times": [
+     "20:30"
+    ],
+    "lat": -26.53,
+    "lon": 153.0912
+   },
+   {
+    "place": "Kings Beach, Caloundra",
+    "times": [
+     "21:30"
+    ],
+    "lat": -26.8011,
+    "lon": 153.141
+   },
+   {
+    "place": "Noosa Marina, Tewantin",
+    "times": [
+     "22:00"
+    ],
+    "lat": -26.3915,
+    "lon": 153.0383,
+    "note": "Guides disagree: 10pm or 11pm"
+   }
+  ]
+ },
+ {
+  "name": "Ipswich",
+  "source": [
+   "Brisbane Kids",
+   "https://brisbanekids.com.au/new-years-eve-fireworks-brisbane/"
+  ],
+  "transport": [],
+  "shows": [
+   {
+    "place": "Limestone Park, Ipswich",
+    "times": [
+     "21:00"
+    ],
+    "lat": -27.6186,
+    "lon": 152.7625
+   },
+   {
+    "place": "Springfield Central",
+    "times": [
+     "21:00"
+    ],
+    "lat": -27.6742,
+    "lon": 152.9028
+   },
+   {
+    "place": "Rosewood",
+    "times": [
+     "21:00"
+    ],
+    "lat": -27.6432,
+    "lon": 152.5925
+   },
+   {
+    "place": "South Ripley",
+    "times": [
+     "21:00"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Bribie Island",
+  "source": [],
+  "transport": [],
+  "shows": [
+   {
+    "place": "Brennan Park, Bongaree",
+    "times": [
+     "21:00"
+    ],
+    "lat": -27.0838,
+    "lon": 153.1589,
+    "note": "About 9pm"
+   }
+  ]
+ },
+ {
+  "name": "Toowoomba",
+  "source": [],
+  "transport": [],
+  "shows": [
+   {
+    "place": "Queens Park",
+    "times": [
+     "20:15"
+    ],
+    "lat": -27.5671,
+    "lon": 151.9621,
+    "note": "Event runs 4pm to 9pm"
+   }
+  ]
+ },
+ {
+  "name": "Cairns",
+  "source": [
+   "Cairns Council",
+   "https://www.cairns.qld.gov.au/experience-cairns/events/annual-events/new-years-eve"
+  ],
+  "transport": [],
+  "shows": [
+   {
+    "place": "Cairns Esplanade",
+    "times": [
+     "20:30",
+     "00:00"
+    ],
+    "lat": -16.9209,
+    "lon": 145.7796
+   },
+   {
+    "place": "Palm Cove",
+    "times": [
+     "20:30"
+    ],
+    "lat": -16.7436,
+    "lon": 145.6682
+   },
+   {
+    "place": "Edmonton",
+    "times": [
+     "20:30"
+    ],
+    "lat": -17.0181,
+    "lon": 145.7425
+   }
+  ]
+ },
+ {
+  "name": "Townsville",
+  "source": [
+   "Townsville Council",
+   "https://whatson.townsville.qld.gov.au/events/new-years-eve-2026"
+  ],
+  "transport": [],
+  "shows": [
+   {
+    "place": "Riverway Stadium",
+    "times": [
+     "20:00"
+    ],
+    "lat": -19.3199,
+    "lon": 146.727
+   },
+   {
+    "place": "The Strand",
+    "times": [
+     "20:00",
+     "00:00"
+    ],
+    "lat": -19.2531,
+    "lon": 146.8185,
+    "note": "Midnight show is from one guide only"
+   }
+  ]
+ },
+ {
+  "name": "Mackay and Whitsundays",
+  "source": [
+   "Mackay and Whitsunday Life",
+   "https://www.mackayandwhitsundaylife.com/article/new-years-eve-in-the-whitsundays"
+  ],
+  "transport": [],
+  "shows": [
+   {
+    "place": "Airlie Beach foreshore",
+    "times": [
+     "20:30"
+    ],
+    "lat": -20.268,
+    "lon": 148.7172,
+    "note": "An older listing also has midnight"
+   },
+   {
+    "place": "Bowen foreshore",
+    "times": [
+     "20:30"
+    ],
+    "lat": -20.0129,
+    "lon": 148.2466
+   },
+   {
+    "place": "Mackay, venue not found",
+    "times": [
+     "21:00"
+    ],
+    "note": "From an older guide"
+   }
+  ]
+ },
+ {
+  "name": "Rockhampton and Gladstone",
+  "source": [
+   "Rockhampton Council",
+   "https://www.rockhamptonregion.qld.gov.au/CommunityEvents/Events-Activities/New-Years-Eve-Fireworks-2026"
+  ],
+  "transport": [],
+  "shows": [
+   {
+    "place": "Riverside Precinct, Quay Street, Rockhampton",
+    "times": [
+     "19:30",
+     "00:00"
+    ],
+    "lat": -23.3789,
+    "lon": 150.5121,
+    "note": "Times may be from last year"
+   },
+   {
+    "place": "Marina Parklands, Gladstone",
+    "times": [
+     "20:00",
+     "00:00"
+    ],
+    "lat": -23.8383,
+    "lon": 151.2532
+   }
+  ]
+ },
+ {
+  "name": "Hervey Bay",
+  "source": [],
+  "transport": [],
+  "shows": [
+   {
+    "place": "Bill Fraser Park",
+    "times": [
+     "20:00"
+    ],
+    "lat": -25.2888,
+    "lon": 152.8433,
+    "note": "With the markets"
+   }
+  ]
+ }
+]

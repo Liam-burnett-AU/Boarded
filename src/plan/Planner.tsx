@@ -1,5 +1,6 @@
 /** From here to there. Everything is worked out on the phone. */
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { GO, type Go } from '../fireworks/plan';
 import type { Reach } from '../live/types';
 import { load } from '../map/data';
 import { addDays, formatClock, localNow } from '../timetable/time';
@@ -121,8 +122,19 @@ export function Planner() {
     void search(j.from, j.to, false);
   };
 
-  // "Plan again" on the Trips page lands here
+  // "Plan again" on the Trips page lands here, and so does the fireworks page
   useEffect(() => {
+    const going = sessionStorage.getItem(GO);
+    sessionStorage.removeItem(GO);
+    if (going) {
+      const { name, lat, lon, by } = JSON.parse(going) as Go;
+      setTo({ name, lat, lon });
+      setArriving(true);
+      setWhen(by);
+      setResult(null);
+      setChosen(null);
+      return;
+    }
     const wanted = sessionStorage.getItem(RUN);
     sessionStorage.removeItem(RUN);
     const found = saved.find((j) => journeyName(j) === wanted);

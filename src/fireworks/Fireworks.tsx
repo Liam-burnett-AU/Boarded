@@ -1,0 +1,87 @@
+/** New Year's Eve 2026: where the fireworks are, when, and how to get there. */
+import { useState } from 'preact/hooks';
+import { arriveBy, GO, showTime, type Go } from './plan';
+import areas from './shows.json';
+
+const CHOSEN = 'boarded:fireworks';
+
+export function Fireworks() {
+  const [name, setName] = useState(() => localStorage.getItem(CHOSEN) ?? areas[0]!.name);
+  const area = areas.find((a) => a.name === name) ?? areas[0]!;
+
+  const go = (place: Go) => {
+    sessionStorage.setItem(GO, JSON.stringify(place));
+    location.hash = '#/search';
+  };
+
+  return (
+    <>
+      <p class="panel note">
+        Thursday 31 December 2026. These times come from event guides and listings and are not confirmed. Check with the
+        organiser before you go.
+      </p>
+      <label class="picker">
+        Where
+        <select
+          value={area.name}
+          onChange={(e) => {
+            setName(e.currentTarget.value);
+            localStorage.setItem(CHOSEN, e.currentTarget.value);
+          }}
+        >
+          {areas.map((a) => (
+            <option value={a.name}>{a.name}</option>
+          ))}
+        </select>
+      </label>
+      {area.shows.map((s) => (
+        <section class="panel planned" key={s.place}>
+          <strong>{s.place}</strong>
+          <strong class="show-times">{s.times.map(showTime).join(' and ')}</strong>
+          {'note' in s && <span class="secondary">{s.note}</span>}
+          {s.lat !== undefined && (
+            <div class="choices">
+              {s.times.map((time) => (
+                <button
+                  type="button"
+                  onClick={() => go({ name: s.place, lat: s.lat!, lon: s.lon!, by: arriveBy(time) })}
+                >
+                  Get me there for {showTime(time).toLowerCase()}
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      ))}
+      <section class="panel">
+        <h2>Public transport</h2>
+        {area.transport.length ? (
+          <ul>
+            {area.transport.map((line) => (
+              <li>{line}</li>
+            ))}
+          </ul>
+        ) : (
+          <p>No special New Year’s Eve services were found for this area.</p>
+        )}
+        <p class="secondary">
+          The trip planner uses the normal timetable, so it may not show extra services or road closures. Plan your way
+          home before you leave.
+        </p>
+        <p>
+          <a href="https://translink.com.au" target="_blank" rel="noopener">
+            Check TransLink
+          </a>
+          {area.source.length > 0 && (
+            <>
+              {' · '}
+              <a href={area.source[1]} target="_blank" rel="noopener">
+                Source: {area.source[0]}
+              </a>
+            </>
+          )}
+        </p>
+      </section>
+    </>
+  );
+}

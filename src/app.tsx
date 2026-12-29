@@ -3,6 +3,7 @@ import { lazy } from './lazy';
 import { Safe } from './Safe';
 import { Chooser } from './map/Chooser';
 import { Alerts } from './alerts/Alerts';
+import { Fireworks } from './fireworks/Fireworks';
 import { Guess } from './guess/Guess';
 import { guessOnOpen } from './guess/session';
 import { AutoNotice } from './trips/AutoNotice';
@@ -127,6 +128,8 @@ export function App() {
       ? (SERVICES.find((s) => s.id === long)?.name ?? 'Long distance trains')
       : path === '/map'
       ? 'What do you want to see?'
+      : path === '/fireworks'
+        ? 'New Year’s Eve fireworks'
       : path === '/trips'
         ? 'My trips'
         : path === '/guess'
@@ -170,7 +173,7 @@ export function App() {
   return (
     <>
       <header class="bar">
-        {(inner || long !== null || tripsInner || path === '/guess' || path.startsWith('/stop/')) && (
+        {(inner || long !== null || tripsInner || path === '/guess' || path === '/fireworks' || path.startsWith('/stop/')) && (
           <button type="button" class="back" onClick={goBack}>
             <span aria-hidden="true">‹</span> Back
           </button>
@@ -203,11 +206,19 @@ export function App() {
           <Planner />
         ) : path === '/guess' ? (
           <Guess />
+        ) : path === '/fireworks' ? (
+          <Fireworks />
         ) : path.startsWith('/stop/') ? (
           <StopScreen key={path} id={path.slice('/stop/'.length)} />
         ) : (
           <>
             <InstallGuide />
+            {Date.now() < Date.parse('2027-01-01T03:00:00+10:00') && (
+              <a class="ride-prompt" href="#/fireworks">
+                <strong>New Year’s Eve fireworks</strong>
+                <span>Times and how to get there ›</span>
+              </a>
+            )}
             <Nearby />
             <a class="row" href="#/about">
               About and data credits <span aria-hidden="true">›</span>

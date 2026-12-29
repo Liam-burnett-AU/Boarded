@@ -1131,3 +1131,7 @@ input[type='datetime-local'] {
     min-height: calc(100% + env(safe-area-inset-top, 0px));
   }
 }
+
+.show-times {
+  font-size: 1.35rem;
+}
