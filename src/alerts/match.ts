@@ -32,9 +32,13 @@ export const isNow = (alert: Alert, now: number) =>
 export const startsAt = (alert: Alert, now: number) =>
   isNow(alert, now) ? 0 : Math.min(...alert.periods.filter(([s]) => s > now).map(([s]) => s));
 
-/** My routes first, then what is happening now, then what is coming soonest. */
+/** Finished for good. A saved list of alerts can be a day or more old. */
+export const isOver = (alert: Alert, now: number) =>
+  !isNow(alert, now) && !alert.periods.some(([start]) => start > now);
+
+/** My routes first, then what is happening now, then what is coming soonest. Finished ones are left out. */
 export const sortAlerts = (alerts: Alert[], mine: Set<string>, now: number) =>
-  [...alerts].sort(
+  alerts.filter((a) => !isOver(a, now)).sort(
     (a, b) =>
       Number(concerns(b, mine)) - Number(concerns(a, mine)) ||
       startsAt(a, now) - startsAt(b, now) ||

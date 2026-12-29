@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { lazy } from './lazy';
+import { Safe } from './Safe';
 import { Chooser } from './map/Chooser';
 import { Alerts } from './alerts/Alerts';
 import { Guess } from './guess/Guess';
@@ -178,6 +179,7 @@ export function App() {
       </header>
 
       <main>
+        <Safe key={path}>
         {!online && (
           <p class="offline" role="status">
             <strong>No connection.</strong> Saved and timetable information may still show.
@@ -212,6 +214,7 @@ export function App() {
             </a>
           </>
         )}
+        </Safe>
       </main>
 
       {!inner && <Tabs current={tabPath} />}

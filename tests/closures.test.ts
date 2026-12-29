@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Alert, RailMap } from '../src/live/types';
+import { sortAlerts, startsAt } from '../src/alerts/match';
 import { closedLines, closedRail, closures } from '../src/map/closures';
 import { lineHops } from '../src/timetable/rail';
 
@@ -94,5 +95,15 @@ describe('painting the rail map', () => {
     const red = closedRail(rail, { places: new Set(), lines: new Set(['Cleveland']), routes: new Set() }, '20261228');
     expect(red.tracks).toHaveLength(2);
     expect(red.stations.map((s) => s[4])).toEqual(['c2', 'c1']);
+  });
+});
+
+describe('finished alerts', () => {
+  it('are dropped, so no screen tries to show a date that does not exist', () => {
+    const at = (title: string, periods: [number, number][]) => alert(title, { periods });
+    const list = [at('over', [[100, 200]]), at('now', [[100, 900]]), at('later', [[800, 900]]), at('always', [])];
+    const shown = sortAlerts(list, new Set(), 500);
+    expect(shown.map((a) => a.title)).toEqual(['always', 'now', 'later']);
+    expect(shown.every((a) => Number.isFinite(startsAt(a, 500)))).toBe(true);
   });
 });
