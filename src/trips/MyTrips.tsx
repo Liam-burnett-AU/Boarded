@@ -122,6 +122,9 @@ export function MyTrips() {
           <strong>{stats.mostUsed || '—'}</strong>
         </div>
       </section>
+      <a class="row" href="#/trips/map">
+        {tr('My travel map')} <span aria-hidden="true">›</span>
+      </a>
       <Planned onTaken={refresh} />
       <a class="row" href="#/guess">
         {tr("What am I on? ")} <span aria-hidden="true">›</span>

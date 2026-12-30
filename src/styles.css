@@ -1178,3 +1178,28 @@ input[type='datetime-local'] {
 .plan-button {
   border: 2px solid var(--secondary);
 }
+
+.travel-map {
+  height: 56vh;
+}
+
+.travel-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.travel-key li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.travel-key .swatch {
+  width: 1.25rem;
+  height: 0.4rem;
+  border-radius: 2px;
+}

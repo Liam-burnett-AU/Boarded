@@ -43,8 +43,11 @@ export interface Trip {
   matchConfidence: number | null;
   confirmedByUser: boolean;
   calls?: Call[];
-  // the rest are kept only while the trip is under way
+  /** our route ID, for drawing where you went */
   routeId?: string;
+  /** the stops passed, as [lon, lat], kept once the trip is finished */
+  path?: [number, number][];
+  // the rest are kept only while the trip is under way
   /** every stop of the service, for the map */
   line?: Call[];
   /** which of `calls` you are getting off at */
@@ -98,11 +101,13 @@ export function finishTrip(trip: Trip, alightAt: number, time: string): Trip {
   const calls = trip.calls ?? [];
   const call = calls[alightAt];
   if (!call) throw new Error('No such stop');
-  const { calls: _calls, line: _line, routeId: _route, gettingOff: _off, stayOn: _stay, ...rest } = trip;
+  const { calls: _calls, line: _line, gettingOff: _off, stayOn: _stay, ...rest } = trip;
+  const passed = [trip.board, ...calls.slice(0, alightAt + 1)];
   return {
     ...rest,
     alight: { ...call, time },
-    distanceMetres: distanceAlong([trip.board, ...calls.slice(0, alightAt + 1)]),
+    distanceMetres: distanceAlong(passed),
+    path: passed.filter((s) => s.lat).map((s): [number, number] => [s.lon, s.lat]),
   };
 }
 

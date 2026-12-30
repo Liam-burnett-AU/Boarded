@@ -98,6 +98,7 @@ const TrainMap = lazy(() => import('./map/TrainMap'));
 const BusMap = lazy(() => import('./map/BusMap'));
 const FerryMap = lazy(() => import('./map/FerryMap'));
 const TramMap = lazy(() => import('./map/TramMap'));
+const TravelMap = lazy(() => import('./trips/TravelMap'));
 const LIVE_MAPS = { '/map/trains': TrainMap, '/map/buses': BusMap, '/map/ferries': FerryMap, '/map/trams': TramMap };
 
 function About() {
@@ -121,7 +122,7 @@ export function App() {
   useEffect(() => guessOnOpen(), []);
   const inner = path === '/about';
   const tabPath = path.startsWith('/map') ? '/map' : path.startsWith('/trips') ? '/trips' : path;
-  const tripsInner = path === '/trips/onboard' || path === '/trips/add';
+  const tripsInner = path === '/trips/onboard' || path === '/trips/add' || path === '/trips/map';
   const long = isLongDistance(path) ? path.split('/')[3] ?? '' : null;
   const title =
     long !== null
@@ -142,7 +143,9 @@ export function App() {
         ? tr("Departures")
         : path === '/trips/onboard'
           ? tr("On board")
-          : path === '/trips/add'
+          : path === '/trips/map'
+            ? tr('My travel map')
+            : path === '/trips/add'
             ? tr("Add a trip")
             : (TABS.find((t) => t.path === path)?.label ?? tr("About"));
 
@@ -207,6 +210,8 @@ export function App() {
           <MyTrips />
         ) : path === '/trips/onboard' ? (
           <OnBoard />
+        ) : path === '/trips/map' ? (
+          <TravelMap fallback={<p class="secondary">{tr('Loading the map…')}</p>} />
         ) : path === '/trips/add' ? (
           <AddTrip />
         ) : path === '/search' ? (
