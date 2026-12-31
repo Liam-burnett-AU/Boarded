@@ -1,9 +1,12 @@
 /** New Year's Eve 2026: where the fireworks are, when, and how to get there. */
 import { tr } from '../i18n';
 import { useState } from 'preact/hooks';
+import { lazy } from '../lazy';
 import { arriveBy, GO, showTime, type Go } from './plan';
+import type { Venue } from './FireworksMap';
 import areas from './shows.json';
 
+const FireworksMap = lazy<{ venues: Venue[]; onVenue(place: string): void }>(() => import('./FireworksMap'));
 const CHOSEN = 'boarded:fireworks';
 
 export function Fireworks() {
@@ -34,8 +37,13 @@ export function Fireworks() {
           ))}
         </select>
       </label>
+      <FireworksMap
+        venues={area.shows.flatMap((s) => (s.lat === undefined ? [] : [{ place: s.place, lat: s.lat, lon: s.lon! }]))}
+        onVenue={(place) => document.getElementById(`show-${place}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })}
+        fallback={<p class="secondary">{tr('Loading the map…')}</p>}
+      />
       {area.shows.map((s) => (
-        <section class="panel planned" key={s.place}>
+        <section class="panel planned" key={s.place} id={`show-${s.place}`}>
           <strong>{s.place}</strong>
           <strong class="show-times">{s.times.map((t) => tr(showTime(t))).join(` ${tr('and')} `)}</strong>
           {'note' in s && <span class="secondary">{tr(s.note!)}</span>}
