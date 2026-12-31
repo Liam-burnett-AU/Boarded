@@ -2,8 +2,8 @@
  {
   "name": "Brisbane",
   "source": [
-   "Brisbane Kids",
-   "https://brisbanekids.com.au/new-years-eve-fireworks-brisbane/"
+   "Brisbane City Council",
+   "https://www.brisbane.qld.gov.au/events-arts-and-culture/what-s-on-in-brisbane/new-years-eve-fireworks"
   ],
   "transport": [
    "Trains: extra services 8pm to 9:30pm and midnight to 1:30am on all lines except Airport, then about one an hour.",
@@ -18,8 +18,9 @@
      "19:45",
      "00:00"
     ],
-    "lat": -27.4807,
-    "lon": 153.0218
+    "lat": -27.4766,
+    "lon": 153.0221,
+    "note": "Clem Jones Promenade, Riverside Green or River Quay Green"
    },
    {
     "place": "Queen's Wharf",
@@ -27,8 +28,8 @@
      "19:45",
      "00:00"
     ],
-    "lat": -27.4727,
-    "lon": 153.0225
+    "lat": -27.4745,
+    "lon": 153.0245
    },
    {
     "place": "Howard Smith Wharves",
@@ -36,8 +37,8 @@
      "19:45",
      "00:00"
     ],
-    "lat": -27.4631,
-    "lon": 153.0377
+    "lat": -27.4625,
+    "lon": 153.0362
    },
    {
     "place": "Riverside Centre",
@@ -45,16 +46,36 @@
      "19:45",
      "00:00"
     ],
-    "lat": -27.4669,
-    "lon": 153.0313
+    "lat": -27.4677,
+    "lon": 153.0309
+   },
+   {
+    "place": "Captain Burke Park, Kangaroo Point",
+    "times": [
+     "19:45",
+     "00:00"
+    ],
+    "lat": -27.4655,
+    "lon": 153.0358,
+    "note": "Viewing spot under the Story Bridge, good for families"
+   },
+   {
+    "place": "Kangaroo Point Cliffs",
+    "times": [
+     "19:45",
+     "00:00"
+    ],
+    "lat": -27.4785,
+    "lon": 153.0348,
+    "note": "Viewing spot looking over the city"
    }
   ]
  },
  {
   "name": "Gold Coast",
   "source": [
-   "Gold Coast Day Out",
-   "https://goldcoastdayout.com.au/guides/gold-coast-new-years-eve-fireworks-2026/"
+   "Gold Coast City Council",
+   "https://www.goldcoast.qld.gov.au/Council/City-news/Free-New-Years-Eve-events-across-the-Gold-Coast"
   ],
   "transport": [
    "Trams: get off at Cavill Avenue for Surfers Paradise, Broadbeach North for Broadbeach and Southport for Broadwater Parklands. Extra services for 2026 are not confirmed."
@@ -66,8 +87,8 @@
      "20:00",
      "00:00"
     ],
-    "lat": -28.0017,
-    "lon": 153.4284
+    "lat": -28.0022,
+    "lon": 153.431
    },
    {
     "place": "Kurrawa Beach, Broadbeach",
@@ -75,8 +96,9 @@
      "20:00",
      "00:00"
     ],
-    "lat": -28.029,
-    "lon": 153.4299
+    "lat": -28.0293,
+    "lon": 153.4346,
+    "note": "Near the Kurrawa surf club"
    },
    {
     "place": "Kirra Groyne, Coolangatta",
@@ -84,95 +106,96 @@
      "20:00",
      "00:00"
     ],
-    "lat": -28.1674,
-    "lon": 153.5318
+    "lat": -28.1662,
+    "lon": 153.5312
    },
    {
     "place": "Broadwater Parklands, Southport",
     "times": [
      "20:00"
     ],
-    "lat": -27.9608,
-    "lon": 153.4114,
-    "note": "Free entry 5pm to 8pm"
+    "lat": -27.9715,
+    "lon": 153.4178,
+    "note": "Free entry 5pm to 8pm. The council also shows 9pm, so check"
    },
    {
     "place": "Coomera Sports Park",
     "times": [
      "20:00"
     ],
-    "lat": -27.8689,
-    "lon": 153.3208
+    "lat": -27.865,
+    "lon": 153.32
    },
    {
     "place": "Varsity Lakes waterfront stage",
     "times": [
      "20:30"
     ],
-    "lat": -28.0841,
-    "lon": 153.4151
+    "lat": -28.085,
+    "lon": 153.4135
    },
    {
     "place": "Paradise Point Parklands",
     "times": [
      "21:00"
     ],
-    "lat": -27.8873,
-    "lon": 153.3953
+    "lat": -27.8862,
+    "lon": 153.3974
    }
   ]
  },
  {
   "name": "Sunshine Coast and Noosa",
   "source": [
-   "Brisbane Kids",
-   "https://brisbanekids.com.au/new-years-eve-fireworks-brisbane/"
+   "Sunshine Coast Council",
+   "https://www.sunshinecoast.qld.gov.au/events/sunshine-coast-new-year-s-eve-2026"
   ],
   "transport": [
    "No confirmed extra services. The events are alcohol and glass free."
   ],
   "shows": [
    {
-    "place": "Mooloolaba Esplanade",
+    "place": "Mooloolaba Beach",
     "times": [
      "20:30",
      "00:00"
     ],
-    "lat": -26.677,
-    "lon": 153.1159
+    "lat": -26.6808,
+    "lon": 153.1215,
+    "note": "Fired from a barge off the beach. Also seen from Maroochydore Beach and Point Cartwright"
    },
    {
     "place": "Tickle Park, Coolum",
     "times": [
      "20:30"
     ],
-    "lat": -26.53,
-    "lon": 153.0912
+    "lat": -26.5298,
+    "lon": 153.0914
    },
    {
-    "place": "Kings Beach, Caloundra",
+    "place": "Kings Beach Amphitheatre, Caloundra",
     "times": [
      "21:30"
     ],
-    "lat": -26.8011,
-    "lon": 153.141
+    "lat": -26.802,
+    "lon": 153.1425
    },
    {
     "place": "Noosa Marina, Tewantin",
     "times": [
      "22:00"
     ],
-    "lat": -26.3915,
-    "lon": 153.0383,
-    "note": "Guides disagree: 10pm or 11pm"
+    "lat": -26.39,
+    "lon": 153.0385,
+    "note": "Not found on the Noosa council site. Guides disagree: 10pm or 11pm"
    }
   ]
  },
  {
   "name": "Ipswich",
   "source": [
-   "Brisbane Kids",
-   "https://brisbanekids.com.au/new-years-eve-fireworks-brisbane/"
+   "Ipswich City Council",
+   "https://www.ipswich.qld.gov.au/News-Articles-Folder/2026/Spectacular-end-to-Christmas-in-Ipswich-with-New-Years-Eve-fireworks"
   ],
   "transport": [],
   "shows": [
@@ -181,24 +204,25 @@
     "times": [
      "21:00"
     ],
-    "lat": -27.6186,
-    "lon": 152.7625
+    "lat": -27.6205,
+    "lon": 152.764
    },
    {
-    "place": "Springfield Central",
+    "place": "Springfield Central Sports Complex",
     "times": [
      "21:00"
     ],
-    "lat": -27.6742,
-    "lon": 152.9028
+    "lat": -27.679,
+    "lon": 152.901
    },
    {
     "place": "Rosewood",
     "times": [
      "21:00"
     ],
-    "lat": -27.6432,
-    "lon": 152.5925
+    "lat": -27.642,
+    "lon": 152.592,
+    "note": "Watch from Tom Lenihan Park"
    },
    {
     "place": "South Ripley",
@@ -254,16 +278,16 @@
      "20:30",
      "00:00"
     ],
-    "lat": -16.9209,
-    "lon": 145.7796
+    "lat": -16.9195,
+    "lon": 145.7802
    },
    {
     "place": "Palm Cove",
     "times": [
      "20:30"
     ],
-    "lat": -16.7436,
-    "lon": 145.6682
+    "lat": -16.7445,
+    "lon": 145.6715
    },
    {
     "place": "Edmonton",
@@ -288,26 +312,34 @@
     "times": [
      "20:00"
     ],
-    "lat": -19.3199,
-    "lon": 146.727
+    "lat": -19.318,
+    "lon": 146.73
    },
    {
-    "place": "The Strand",
+    "place": "Strand Park",
     "times": [
      "20:00",
      "00:00"
     ],
-    "lat": -19.2531,
-    "lon": 146.8185,
-    "note": "Midnight show is from one guide only"
+    "lat": -19.2525,
+    "lon": 146.8183
+   },
+   {
+    "place": "Nelly Bay, Magnetic Island",
+    "times": [
+     "00:00"
+    ],
+    "lat": -19.162,
+    "lon": 146.85,
+    "note": "Midnight only"
    }
   ]
  },
  {
   "name": "Mackay and Whitsundays",
   "source": [
-   "Mackay and Whitsunday Life",
-   "https://www.mackayandwhitsundaylife.com/article/new-years-eve-in-the-whitsundays"
+   "Mackay Regional Council",
+   "https://www.mackay.qld.gov.au/Explore/Whats-on/New-Years-Eve-River-Party"
   ],
   "transport": [],
   "shows": [
@@ -329,11 +361,14 @@
     "lon": 148.2466
    },
    {
-    "place": "Mackay, venue not found",
+    "place": "Bluewater Quay, Mackay",
     "times": [
-     "21:00"
+     "21:00",
+     "00:00"
     ],
-    "note": "From an older guide"
+    "note": "River party from 6pm",
+    "lat": -21.1418,
+    "lon": 149.1885
    }
   ]
  },
@@ -361,8 +396,9 @@
      "20:00",
      "00:00"
     ],
-    "lat": -23.8383,
-    "lon": 151.2532
+    "lat": -23.832,
+    "lon": 151.2555,
+    "note": "Times may be from last year"
    }
   ]
  },

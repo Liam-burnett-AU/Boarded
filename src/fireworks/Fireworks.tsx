@@ -21,7 +21,7 @@ export function Fireworks() {
   return (
     <>
       <p class="panel note">
-        {tr("Thursday 31 December 2026. These times come from event guides and listings and are not confirmed. Check with the organiser before you go.")}
+        {tr("Thursday 31 December 2026. Most times and places are from council websites; some are from event guides. Map pins are approximate, so check with the organiser before you go.")}
       </p>
       <label class="picker">
         {tr("Where")}
